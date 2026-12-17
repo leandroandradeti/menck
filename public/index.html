@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f28a36">
+  <title>MENCK — Hot Roll &amp; Pastelaria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="store-page">
+  <div class="store-shell">
+    <header class="header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="MENCK, início">
+          <span class="brand-mark">M</span>
+          <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
+        </a>
+        <nav class="public-nav" aria-label="Navegação principal">
+          <a href="#inicio">Início</a>
+          <a href="#catalogo">Cardápio</a>
+          <a href="#sobre">Nossa loja</a>
+        </nav>
+        <button class="cart-button" id="cartButton" type="button" aria-label="Abrir sacola">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="10" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>
+          <span class="cart-label">Sacola</span><span id="cartCount" class="cart-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section id="inicio" class="hero container">
+        <div class="hero-copy">
+          <span class="hero-tag"><i></i> Preparado na hora, com carinho</span>
+          <h1>Um sabor especial deixa o dia <em>melhor.</em></h1>
+          <p>Pastéis, hot rolls e delícias feitas para compartilhar bons momentos.</p>
+          <div class="hero-actions">
+            <a class="primary" href="#catalogo">Explorar cardápio <span aria-hidden="true">→</span></a>
+            <span class="hero-note"><span class="hero-note-icon">✓</span> Fresquinho, do nosso jeito</span>
+          </div>
+          <div class="hero-social"><span class="social-dot">✦</span> Feito na hora · MENCK</div>
+        </div>
+        <div class="hero-visual" aria-label="Destaque do cardápio">
+          <div class="hero-orbit"></div>
+          <div class="hero-plate"><span class="plate-glow"></span><img id="heroImage" alt="" hidden><span class="hero-image-fallback" aria-hidden="true">M</span></div>
+          <span class="hero-float float-top">Feito na hora <b>✦</b></span>
+          <span class="hero-float float-bottom"><span class="delivery-pin">⌖</span><span><strong>Peça pelo WhatsApp</strong><small>Seu pedido, sem complicação</small></span></span>
+          <span class="hero-spark hero-spark-one">✳</span><span class="hero-spark hero-spark-two">✦</span>
+        </div>
+        <span class="hero-deco deco-one" aria-hidden="true">✳</span><span class="hero-deco deco-two" aria-hidden="true">✦</span>
+      </section>
+
+      <section class="container catalog" id="catalogo">
+        <div class="catalog-head">
+          <div>
+            <span class="section-kicker">FEITO COM CAPRICHO</span>
+            <h2>Escolha seu favorito</h2>
+            <p id="categorySummary" role="status">Carregando o cardápio...</p>
+          </div>
+          <div class="catalog-controls">
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg>
+              <input id="searchInput" type="search" placeholder="Buscar no cardápio..." aria-label="Buscar produtos">
+            </label>
+            <div class="menu-view-toggle" id="menuViewToggle" role="group" aria-label="Forma de visualização do cardápio">
+              <button type="button" data-menu-view="list" aria-pressed="false" aria-label="Exibir cardápio em lista" title="Lista">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+                <span>Lista</span>
+              </button>
+              <button type="button" data-menu-view="cards" aria-pressed="true" aria-label="Exibir cardápio em cards" title="Cards">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span>Cards</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <nav id="categoryNav" class="categories" aria-label="Filtrar por categoria"></nav>
+        <div id="productsGrid" class="products" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer id="sobre" class="store-footer">
+      <div class="container footer-inner">
+        <a class="brand footer-brand" href="/">
+          <span class="brand-mark">M</span>
+          <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
+        </a>
+        <p>Feito na hora. Feito para você.</p>
+        <a class="owner-access" href="/admin/login">Acesso da proprietária</a>
+      </div>
+    </footer>
+  </div>
+
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Sacola" aria-modal="true">
+    <div class="drawer-head">
+      <div><span class="section-kicker">SEU PEDIDO</span><h2>Sacola</h2><p id="drawerSummary">0 itens</p></div>
+      <button id="closeCart" class="icon-button" type="button" aria-label="Fechar sacola">×</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="drawer-foot">
+      <div class="checkout-fields">
+        <label for="customerName">Seu nome</label>
+        <input id="customerName" type="text" autocomplete="name" placeholder="Como podemos te chamar?" required>
+        <label for="customerPhone">Telefone / WhatsApp</label>
+        <input id="customerPhone" type="tel" autocomplete="tel" placeholder="(00) 00000-0000" required>
+        <label for="orderNote">Observações <span>(opcional)</span></label>
+        <textarea id="orderNote" placeholder="Algum detalhe para seu pedido?" maxlength="1000"></textarea>
+        <p id="checkoutError" role="alert"></p>
+      </div>
+      <div class="total"><span>Total do pedido</span><strong id="cartTotal">R$ 0,00</strong></div>
+      <button id="checkout" class="primary checkout-button" type="button" disabled>Continuar pelo WhatsApp <span aria-hidden="true">→</span></button>
+      <small class="checkout-note">O pagamento será combinado com a loja.</small>
+    </div>
+  </aside>
+  <div id="overlay" class="overlay"></div>
+
+  <dialog id="productDialog" class="product-dialog">
+    <button id="closeDialog" class="dialog-close" type="button" aria-label="Fechar detalhes">×</button>
+    <img id="dialogImage" alt="">
+    <div class="dialog-content">
+      <span class="section-kicker">FEITO NA HORA</span>
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogDescription"></p>
+      <div id="dialogOptions"></div>
+      <div class="dialog-foot">
+        <div class="quantity-control"><button id="minusQty" type="button" aria-label="Diminuir quantidade">−</button><span id="dialogQty">1</span><button id="plusQty" type="button" aria-label="Aumentar quantidade">+</button></div>
+        <button id="dialogAdd" class="primary" type="button">Adicionar à sacola</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="/app.js"></script>
+</body>
+</html>

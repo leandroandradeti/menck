@@ -1,0 +1,164 @@
+const format = value => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
+let state={categories:[],products:[],whatsappNumber:"",category:"todos",search:"",view:"cards",selectedOptions:{},cart:[],dialogProduct:null,dialogOption:null,qty:1,checkoutToken:null};
+
+async function loadCatalog(){
+  const response=await fetch("/api/catalog");
+  if(!response.ok)throw new Error("Não foi possível carregar o cardápio");
+  const data=await response.json();
+  state.categories=data.categories;state.products=data.products;state.whatsappNumber=data.whatsappNumber;
+  const savedView=localStorage.getItem("menck_menu_view");
+  state.view=savedView==="list"||savedView==="cards"?savedView:data.defaultMenuView==="list"?"list":"cards";
+  const featured=state.products.find(product=>mainImage(product));
+  if(featured){
+    const heroImage=document.querySelector("#heroImage");
+    heroImage.src=mainImage(featured);heroImage.alt=featured.name;heroImage.hidden=false;
+    document.querySelector(".hero-image-fallback").hidden=true;
+    heroImage.onerror=()=>{heroImage.hidden=true;document.querySelector(".hero-image-fallback").hidden=false};
+  }
+  state.cart=state.cart.map(item=>{
+    if(item.productId)return item;
+    const matches=state.products.filter(product=>product.name===item.name);
+    if(matches.length!==1)return item;
+    const product=matches[0];
+    const selectedOption=product.options.find(option=>(option.fullLabel||option.label)===item.option||option.label===item.option);
+    if(product.options.length&&!selectedOption)return item;
+    return {...item,productId:product.id,optionId:selectedOption?.id||null};
+  });
+  renderCategories();setMenuView(state.view,false);renderProducts();
+}
+function renderCategories(){
+  const nav=document.querySelector("#categoryNav");
+  nav.innerHTML=`<button class="${state.category==="todos"?"active":""}" data-category="todos">Todos</button>`+
+    state.categories.map(c=>`<button class="${state.category===c.slug?"active":""}" data-category="${c.slug}">${c.name}</button>`).join("");
+}
+function mainImage(p){return p.images?.find(i=>i.isMain)?.path||p.images?.[0]?.path||""}
+function setMenuView(view,persist=true){
+  state.view=view==="list"?"list":"cards";
+  document.querySelector("#productsGrid").dataset.view=state.view;
+  document.querySelectorAll("[data-menu-view]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.menuView===state.view)));
+  if(persist)localStorage.setItem("menck_menu_view",state.view);
+}
+function renderProduct(p){
+  const image=mainImage(p),unavailable=p.active===false,selectedOption=state.selectedOptions[p.id]??0,badge=p.featured?"Destaque":"";
+  return `<article class="product-card${image?"":" without-image"}">
+    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${image}" alt="${p.name}" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${p.name.charAt(0)||"M"}</span>`:`<span aria-hidden="true">${p.name.charAt(0)||"M"}</span>`}</div>
+    <div class="product-body">
+      <div class="product-main">
+        <div class="product-title"><h3>${p.name}</h3>${badge?`<span class="featured-badge">${badge}</span>`:""}${unavailable?'<span class="availability-badge">Indisponível</span>':""}</div>
+        <p>${p.description||""}</p>
+        ${p.options?.length?`<div class="option-row">${p.options.slice(0,4).map((o,i)=>`<button type="button" data-option="${i}" data-id="${p.id}" class="${i===selectedOption?"active":""}" ${unavailable?"disabled":""}>${o.label}</button>`).join("")}</div>`:""}
+      </div>
+      <div class="product-foot"><span class="price" id="price-${p.id}">${format(p.options?.[selectedOption]?.price??p.options?.[0]?.price??p.price)}</span>${unavailable?'<button type="button" disabled>Indisponível</button>':`<button type="button" data-add="${p.id}">Adicionar</button>`}</div>
+    </div>
+  </article>`;
+}
+function renderProducts(){
+  const q=state.search.toLowerCase();
+  const items=state.products.filter(p=>(state.category==="todos"||p.category.slug===state.category)&&(!q||`${p.name} ${p.description}`.toLowerCase().includes(q)));
+  const availableCount=items.filter(product=>product.active!==false).length;
+  document.querySelector("#categorySummary").textContent=`Exibindo ${items.length} ${items.length===1?"item":"itens"} · ${availableCount} disponíveis`;
+  const grid=document.querySelector("#productsGrid");
+  grid.setAttribute("aria-busy","false");
+  const groups=state.category==="todos"
+    ?state.categories.map(category=>({category,products:items.filter(product=>product.categoryId===category.id)})).filter(group=>group.products.length)
+    :[{category:state.categories.find(category=>category.slug===state.category),products:items}];
+  grid.innerHTML=items.length?groups.map(group=>`<section class="product-category" aria-labelledby="category-title-${group.category?.id}">
+    <h3 id="category-title-${group.category?.id}">${group.category?.name||"Cardápio"}</h3>
+    <div class="product-list ${state.view==="list"?"menu-list":"card-grid"}">${group.products.map(renderProduct).join("")}</div>
+  </section>`).join(""):'<p class="no-products">Não encontramos produtos com esse filtro. Tente outra busca ou categoria.</p>';
+}
+document.querySelector("#menuViewToggle").addEventListener("click",e=>{
+  const button=e.target.closest("[data-menu-view]");if(!button||button.dataset.menuView===state.view)return;
+  setMenuView(button.dataset.menuView);renderProducts();
+});
+document.querySelector("#categoryNav").addEventListener("click",e=>{
+  const b=e.target.closest("[data-category]");if(!b)return;state.category=b.dataset.category;renderCategories();renderProducts();
+});
+document.querySelector("#searchInput").addEventListener("input",e=>{state.search=e.target.value.toLowerCase();renderProducts()});
+
+document.querySelector("#productsGrid").addEventListener("click",e=>{
+  const option=e.target.closest("[data-option]");if(option){
+    const card=option.closest(".product-card");card.querySelectorAll("[data-option]").forEach(x=>x.classList.remove("active"));option.classList.add("active");
+    const p=state.products.find(x=>x.id===Number(option.dataset.id));if(!p)return;
+    const selectedOption=Number(option.dataset.option);state.selectedOptions[p.id]=selectedOption;
+    document.querySelector(`#price-${p.id}`).textContent=format(p.options[selectedOption].price);return;
+  }
+  const add=e.target.closest("[data-add]");if(!add)return;
+  const product=state.products.find(p=>p.id===Number(add.dataset.add));if(product)openDialog(product,state.selectedOptions[product.id]??0);
+});
+function openDialog(p,optionIndex=0){
+  const selectedIndex=p.options?.[optionIndex]?optionIndex:0;
+  state.dialogProduct=p;state.dialogOption=p.options?.[selectedIndex]||null;state.qty=1;
+  const image=document.querySelector("#dialogImage"),imagePath=mainImage(p);
+  image.hidden=!imagePath;if(imagePath){image.src=imagePath;image.alt=p.name;image.onerror=()=>{image.hidden=true}}else image.removeAttribute("src");
+  document.querySelector("#dialogTitle").textContent=p.name;document.querySelector("#dialogDescription").textContent=p.description;
+  document.querySelector("#dialogOptions").innerHTML=p.options?.length?p.options.map((o,i)=>`<button type="button" class="option-choice ${i===selectedIndex?"selected":""}" data-dialog-option="${i}">${o.fullLabel||o.label} — ${format(o.price)}</button>`).join(""):"";
+  document.querySelector("#dialogQty").textContent="1";document.querySelector("#productDialog").showModal();
+}
+document.querySelector("#dialogOptions").addEventListener("click",e=>{
+  const b=e.target.closest("[data-dialog-option]");if(!b)return;document.querySelectorAll("[data-dialog-option]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");
+  const optionIndex=Number(b.dataset.dialogOption);state.dialogOption=state.dialogProduct.options[optionIndex];state.selectedOptions[state.dialogProduct.id]=optionIndex;
+  const productCard=document.querySelector(`#productsGrid [data-add="${state.dialogProduct.id}"]`)?.closest(".product-card");
+  if(productCard){
+    productCard.querySelectorAll("[data-option]").forEach(option=>option.classList.toggle("active",Number(option.dataset.option)===optionIndex));
+    const price=productCard.querySelector(`#price-${state.dialogProduct.id}`);if(price)price.textContent=format(state.dialogOption.price);
+  }
+});
+document.querySelector("#closeDialog").onclick=()=>document.querySelector("#productDialog").close();
+document.querySelector("#minusQty").onclick=()=>{if(state.qty>1){state.qty--;document.querySelector("#dialogQty").textContent=state.qty}};
+document.querySelector("#plusQty").onclick=()=>{state.qty++;document.querySelector("#dialogQty").textContent=state.qty};
+document.querySelector("#dialogAdd").onclick=()=>{
+  const p=state.dialogProduct;const option=state.dialogOption;const price=option?.price||p.price;const label=option?(option.fullLabel||option.label):p.unitLabel||"";
+  const key=`${p.id}-${label||"simple"}`;const found=state.cart.find(i=>i.key===key);
+  if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:mainImage(p)});
+  state.checkoutToken=null;
+  saveCart();document.querySelector("#productDialog").close();
+  const cartButton=document.querySelector("#cartButton");cartButton.classList.add("added");setTimeout(()=>cartButton.classList.remove("added"),700);
+};
+function saveCart(){state.checkoutToken=null;localStorage.setItem("menck_cart",JSON.stringify(state.cart));renderCart()}
+try{state.cart=JSON.parse(localStorage.getItem("menck_cart")||"[]")}catch{state.cart=[]}
+function renderCart(){
+  const count=state.cart.reduce((n,i)=>n+i.quantity,0),total=state.cart.reduce((n,i)=>n+i.price*i.quantity,0);
+  document.querySelector("#cartCount").textContent=count;document.querySelector("#cartTotal").textContent=format(total);document.querySelector("#drawerSummary").textContent=`${count} ${count===1?"item":"itens"}`;
+  document.querySelector("#cartButton").setAttribute("aria-label",`Abrir sacola, ${count} ${count===1?"item":"itens"}`);
+  document.querySelector("#cartItems").innerHTML=state.cart.length?state.cart.map(i=>`<div class="cart-item"><div class="cart-controls"><button type="button" data-minus="${i.key}">−</button><button type="button" data-plus="${i.key}">+</button></div><strong>${i.name}</strong><span>${i.option?i.option+" · ":""}${format(i.price)} × ${i.quantity}</span></div>`).join(""):"<p>Sua sacola está vazia.</p>";
+  document.querySelector("#checkout").disabled=!state.cart.length;
+}
+document.querySelector("#cartItems").addEventListener("click",e=>{
+  const minus=e.target.closest("[data-minus]"),plus=e.target.closest("[data-plus]");
+  if(!minus&&!plus)return;const key=(minus||plus).dataset.minus||(minus||plus).dataset.plus;const item=state.cart.find(i=>i.key===key);if(!item)return;
+  if(minus)item.quantity--;else item.quantity++;
+  if(item.quantity<=0)state.cart=state.cart.filter(i=>i.key!==key);saveCart();
+});
+document.querySelector("#cartButton").onclick=()=>{document.querySelector("#cartDrawer").classList.add("open");document.querySelector("#overlay").classList.add("open")};
+function closeCart(){document.querySelector("#cartDrawer").classList.remove("open");document.querySelector("#overlay").classList.remove("open")}
+document.querySelector("#closeCart").onclick=closeCart;document.querySelector("#overlay").onclick=closeCart;
+function checkoutToken(){
+  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+document.querySelector("#checkout").onclick=async()=>{
+  const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError"),button=document.querySelector("#checkout");
+  error.textContent="";
+  if(!name.reportValidity()||!phone.reportValidity())return;
+  if(state.cart.some(item=>!item.productId)){error.textContent="Remova os itens antigos da sacola e adicione-os novamente.";return}
+  button.disabled=true;button.textContent="Registrando pedido...";
+  try{
+    state.checkoutToken ||= checkoutToken();
+    const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      checkoutToken:state.checkoutToken,customerName:name.value,customerPhone:phone.value,note:document.querySelector("#orderNote").value,
+      items:state.cart.map(item=>({productId:item.productId,optionId:item.optionId,quantity:item.quantity}))
+    })});
+    const order=await response.json();if(!response.ok)throw new Error(order.error||"Não foi possível registrar o pedido");
+    const total=format(order.totalCents/100);
+    const lines=[`Olá! Gostaria de confirmar o pedido ${order.orderCode}:`,...state.cart.map(i=>`• ${i.quantity}x ${i.name}${i.option?" ("+i.option+")":""} — ${format(i.price*i.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(document.querySelector("#orderNote").value?[`Observações: ${document.querySelector("#orderNote").value}`]:[]),"",`Total: ${total}`,"Status: aguardando confirmação do pagamento."];
+    location.assign(`https://wa.me/${state.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`);
+  }catch(err){error.textContent=err.message;button.disabled=false;button.textContent="Finalizar pelo WhatsApp"}
+};
+loadCatalog().catch(()=>{
+  document.querySelector("#categorySummary").textContent="O cardápio não pôde ser carregado.";
+  document.querySelector("#productsGrid").innerHTML='<div class="no-products">Verifique sua conexão e tente novamente.<br><button class="primary" id="retryCatalog" type="button" style="margin-top:12px">Tentar novamente</button></div>';
+  document.querySelector("#retryCatalog").onclick=()=>loadCatalog().catch(()=>{document.querySelector("#categorySummary").textContent="Ainda não foi possível carregar o cardápio."});
+});
+renderCart();

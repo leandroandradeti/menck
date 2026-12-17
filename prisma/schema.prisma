@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int            @id @default(autoincrement())
+  username       String         @unique
+  password       String         @map("senha")
+  name           String         @default("Administradora") @map("nome")
+  permissionType String         @unique @default("admin") @map("tipo_permissao")
+  firstAccess    Boolean        @default(true) @map("primeiro_acesso")
+  active         Boolean        @default(true) @map("ativo")
+  createdAt      DateTime       @default(now()) @map("criado_em")
+  updatedAt      DateTime       @default(now()) @updatedAt @map("atualizado_em")
+  orderHistory   OrderHistory[]
+
+  @@map("usuarios")
+}
+
+model Category {
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique
+  name         String
+  description  String    @default("")
+  imagePath    String    @default("")
+  sortOrder    Int       @default(0)
+  displayOrder Int       @default(0)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  products     Product[]
+}
+
+model Product {
+  id           Int             @id @default(autoincrement())
+  externalId   String          @unique
+  name         String
+  description  String          @default("")
+  price        Float           @default(0)
+  priceCents   Int             @default(0)
+  unitLabel    String          @default("")
+  type         String          @default("simple")
+  badge        String          @default("")
+  badgeType    String          @default("")
+  active       Boolean         @default(true)
+  featured     Boolean         @default(false)
+  displayOrder Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @default(now()) @updatedAt
+  categoryId   Int
+  category     Category        @relation(fields: [categoryId], references: [id])
+  images       ProductImage[]
+  options      ProductOption[]
+  addons       ProductAddon[]
+  optionGroups OptionGroup[]
+  orderItems   OrderItem[]
+}
+
+model ProductImage {
+  id           Int      @id @default(autoincrement())
+  fileName     String   @default("")
+  path         String
+  filePath     String   @default("")
+  altText      String   @default("")
+  isMain       Boolean  @default(false)
+  isPrimary    Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  productId    Int
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ProductOption {
+  id         Int     @id @default(autoincrement())
+  label      String
+  fullLabel  String  @default("")
+  price      Float
+  priceCents Int     @default(0)
+  sortOrder  Int     @default(0)
+  productId  Int
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ProductAddon {
+  id         Int     @id @default(autoincrement())
+  name       String
+  price      Float   @default(0)
+  priceCents Int     @default(0)
+  active     Boolean @default(true)
+  productId  Int
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Setting {
+  key          String   @id
+  value        String
+  settingKey   String   @default("")
+  settingValue String   @default("")
+  updatedAt    DateTime @default(now()) @updatedAt
+}
+
+model OptionGroup {
+  id            Int               @id @default(autoincrement())
+  name          String
+  description   String            @default("")
+  required      Boolean           @default(false)
+  minSelections Int               @default(0)
+  maxSelections Int               @default(1)
+  displayOrder  Int               @default(0)
+  active        Boolean           @default(true)
+  productId     Int
+  product       Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  options       OptionGroupItem[]
+}
+
+model OptionGroupItem {
+  id              Int         @id @default(autoincrement())
+  name            String
+  additionalPrice Int         @default(0)
+  active          Boolean     @default(true)
+  displayOrder    Int         @default(0)
+  optionGroupId   Int
+  optionGroup     OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id            Int            @id @default(autoincrement())
+  orderCode     String         @unique
+  checkoutToken String         @unique
+  customerName  String
+  customerPhone String
+  note          String         @default("")
+  status        String         @default("aguardando_pagamento")
+  totalCents    Int
+  paidAt        DateTime?
+  completedAt   DateTime?
+  closedReason  String         @default("")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  items         OrderItem[]
+  history       OrderHistory[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("pedidos")
+}
+
+model OrderItem {
+  id             Int      @id @default(autoincrement())
+  productId      Int?
+  productName    String
+  optionLabel    String   @default("")
+  quantity       Int
+  unitPriceCents Int
+  lineTotalCents Int
+  orderId        Int
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("pedido_itens")
+}
+
+model OrderHistory {
+  id          Int      @id @default(autoincrement())
+  fromStatus  String   @default("")
+  toStatus    String
+  description String
+  reason      String   @default("")
+  createdAt   DateTime @default(now())
+  orderId     Int
+  userId      Int?
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("pedido_historico")
+}

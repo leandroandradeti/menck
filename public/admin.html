@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>MENCK — Painel Administrativo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin-page">
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <a class="admin-brand" href="/" aria-label="Voltar à loja MENCK">
+        <span class="brand-mark">M</span>
+        <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
+      </a>
+      <div class="login-heading">
+        <span class="eyebrow">ACESSO RESTRITO</span>
+        <h1>Bem-vinda de volta</h1>
+        <p>Entre para acompanhar sua loja e gerenciar os pedidos.</p>
+      </div>
+      <form id="loginForm">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" placeholder="Seu nome de usuário" autocomplete="username" required>
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" required>
+        <p id="loginError" class="form-message" role="alert"></p>
+        <button class="button button-primary login-submit" type="submit">Entrar no painel <span aria-hidden="true">→</span></button>
+      </form>
+      <a class="back-to-store" href="/">← Voltar à loja</a>
+    </div>
+    <div class="login-aside" aria-hidden="true">
+      <span class="aside-orbit orbit-one"></span><span class="aside-orbit orbit-two"></span>
+      <span class="aside-spark spark-one">✦</span><span class="aside-spark spark-two">✦</span>
+      <div class="login-aside-copy">
+        <span class="eyebrow">MENCK · GESTÃO</span>
+        <h2>Sua loja,<br>em boas mãos.</h2>
+        <p>Pedidos, cardápio e resultados organizados em um só lugar.</p>
+        <span class="aside-food">✳</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="firstAccessView" class="account-setup" hidden>
+    <a class="admin-brand" href="/">
+      <span class="brand-mark">M</span>
+      <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
+    </a>
+    <span class="eyebrow">PRIMEIRO ACESSO</span>
+    <h1>Configure sua conta</h1>
+    <p>Escolha um usuário e uma senha permanentes para proteger o painel.</p>
+    <form id="firstAccessForm">
+      <label for="initialName">Seu nome</label>
+      <input id="initialName" placeholder="Nome da proprietária" autocomplete="name" required minlength="2" maxlength="80">
+      <label for="initialUsername">Novo nome de usuário</label>
+      <input id="initialUsername" placeholder="Escolha seu usuário" autocomplete="username" required minlength="3" maxlength="40">
+      <label for="initialPassword">Nova senha</label>
+      <input id="initialPassword" type="password" placeholder="Mínimo de 12 caracteres" autocomplete="new-password" required minlength="12">
+      <label for="initialConfirmation">Confirme a nova senha</label>
+      <input id="initialConfirmation" type="password" placeholder="Digite novamente a senha" autocomplete="new-password" required minlength="12">
+      <p id="firstAccessError" class="form-message" role="alert"></p>
+      <button class="button button-primary" type="submit">Salvar e acessar o painel <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+
+  <section id="adminView" class="admin-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="adminSidebar" class="admin-sidebar">
+      <a class="sidebar-brand" href="/admin/dashboard">
+        <span class="brand-mark">M</span>
+        <span><strong>MENCK</strong><small>PAINEL DA LOJA</small></span>
+      </a>
+
+      <nav class="side-nav" aria-label="Navegação administrativa">
+        <span class="nav-caption">VISÃO GERAL</span>
+        <button type="button" class="nav-item" data-tab="dashboard" data-route="/admin/dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <span class="nav-caption">OPERAÇÃO DA LOJA</span>
+        <button type="button" class="nav-item" data-tab="orders" data-route="/admin/orders">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l1 16H4L5 4Z"/><path d="M9 8a3 3 0 0 0 6 0"/></svg>
+          <span>Pedidos</span><span id="pendingBadge" class="nav-badge" hidden></span>
+        </button>
+        <button type="button" class="nav-item" data-tab="history" data-route="/admin/history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 7v5l3 2"/></svg>
+          <span>Histórico de pedidos</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="products" data-route="/admin/products">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/></svg>
+          <span>Produtos</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="categories" data-route="/admin/categories">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+          <span>Categorias</span>
+        </button>
+
+        <span class="nav-caption">GESTÃO</span>
+        <button type="button" class="nav-item" data-tab="reports" data-route="/admin/reports">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>
+          <span>Relatórios</span>
+        </button>
+
+        <span class="nav-caption">CONFIGURAÇÕES</span>
+        <button type="button" class="nav-item" data-tab="settings" data-route="/admin/settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.6 2.8-2.1-.4a8 8 0 0 1-1.6.9l-.8 2h-3.2l-.8-2a8 8 0 0 1-1.6-.9l-2.1.4-1.6-2.8 1.1-1.8a8 8 0 0 1 0-1.9l-1.1-1.8 1.6-2.8 2.1.4a8 8 0 0 1 1.6-.9l.8-2h3.2l.8 2a8 8 0 0 1 1.6.9l2.1-.4 1.6 2.8-1.1 1.8a8 8 0 0 1-.1 1.9Z" transform="translate(-1 -1) scale(.96)"/></svg>
+          <span>Loja e WhatsApp</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="account" data-route="/admin/account">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          <span>Minha Conta</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="backup" data-route="/admin/backup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>
+          <span>Backup de dados</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a class="nav-item store-link" href="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10Z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>
+          <span>Visualizar loja</span><span aria-hidden="true">↗</span>
+        </a>
+        <div class="sidebar-profile">
+          <span id="sidebarAvatar" class="profile-avatar">M</span>
+          <span class="profile-copy"><strong id="sidebarUserName">Administradora</strong><small id="sidebarUsername">@admin</small></span>
+          <button id="logout" type="button" class="logout-button" aria-label="Sair do painel" title="Sair do painel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="topbar">
+        <div class="topbar-leading">
+          <button id="menuToggle" class="menu-toggle" type="button" aria-label="Abrir navegação" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="topbar-heading">
+            <span class="eyebrow">MENCK · ADMINISTRAÇÃO</span>
+            <h1 id="adminTitle">Dashboard</h1>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a class="button button-quiet topbar-store-link" href="/">Ver loja <span aria-hidden="true">↗</span></a>
+          <div class="topbar-user">
+            <span id="topbarAvatar" class="profile-avatar">M</span>
+            <span><strong id="topbarUserName">Administradora</strong><small>Proprietária</small></span>
+          </div>
+        </div>
+      </header>
+      <div class="admin-content-wrap">
+        <div id="adminContent" class="admin-content" aria-live="polite"></div>
+      </div>
+    </main>
+  </section>
+
+  <div id="productModal" class="modal-admin" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="form-modal">
+      <div class="modal-heading"><div><span class="eyebrow">CARDÁPIO</span><h2 id="productModalTitle">Novo produto</h2></div><button type="button" id="closeProductModal" class="modal-close" aria-label="Fechar">×</button></div>
+      <form id="productForm">
+        <input type="hidden" id="productId">
+        <label for="productExternalId">Código interno</label><input id="productExternalId" placeholder="Código interno" required>
+        <label for="productName">Nome do produto</label><input id="productName" placeholder="Nome do produto" required>
+        <label for="productDescription">Descrição</label><textarea id="productDescription" placeholder="Descrição"></textarea>
+        <label for="productPrice">Preço</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="Preço" required>
+        <label for="productCategory">Categoria</label><select id="productCategory"></select>
+        <label for="productImage">Imagem</label><input id="productImage" type="file" accept="image/*">
+        <div class="form-actions"><button type="button" id="cancelProductModal" class="button button-quiet">Cancelar</button><button class="button button-primary save" type="submit">Salvar produto</button></div>
+      </form>
+    </div>
+  </div>
+  <script src="/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "menck",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:normalize": "tsx prisma/normalize.ts",
+    "db:studio": "prisma studio",
+    "test": "tsx --test tests/workflows.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leandroandradeti/menck.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/leandroandradeti/menck/issues"
+  },
+  "homepage": "https://github.com/leandroandradeti/menck#readme",
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "prisma": "^5.22.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
