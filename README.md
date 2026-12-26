@@ -6,7 +6,7 @@
 
 </div>
 
-![MENCK storefront preview](docs/portfolio-screenshot.png)
+![MENCK storefront preview](docs/dashboard.png)
 
 MENCK is a web application for a public food catalog and an administrative dashboard. It supports product browsing, cart and checkout, order management, catalog administration, reports, and configurable customer contact.
 
