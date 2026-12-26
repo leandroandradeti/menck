@@ -1,5 +1,15 @@
 # MENCK — Hot Roll & Pastelaria
 
+<div align="center">
+
+**Leandro Andrade**
+
+[GitHub](https://github.com/leandroandradeti) · [LinkedIn](https://www.linkedin.com/in/leandroandradeti/)
+
+</div>
+
+![MENCK storefront preview](docs/portfolio-screenshot.png)
+
 MENCK is a Next.js application for a public food catalog and an administrative dashboard. It provides product browsing, cart and checkout flow, order management, catalog administration, reports, and configurable WhatsApp contact.
 
 The project uses a JSON-file persistence layer instead of a database or ORM. This keeps local development simple, but it also means that production writes require a persistent external storage solution.
@@ -270,10 +280,3 @@ Before enabling checkout or administrative writes in production, approve and int
 ## Known Limitation
 
 The JSON repository is suitable for local development and read-only deployment, but it is not a shared production database. A production deployment that requires checkout, order management, catalog administration, or image uploads needs permanent external persistence.
-
-## Author
-
-**Leandro Andrade**
-
-- GitHub: https://github.com/leandroandradeti
-- LinkedIn: https://www.linkedin.com/in/leandroandradeti/

@@ -42,7 +42,7 @@ function setMenuView(view,persist=true){
 function renderProduct(p){
   const image=mainImage(p),unavailable=p.active===false,selectedOption=state.selectedOptions[p.id]??0,badge=p.featured?"Destaque":"";
   return `<article class="product-card${image?"":" without-image"}">
-    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`:`<span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`}</div>
+    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" width="1600" height="1000" loading="lazy" decoding="async" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`:`<span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`}</div>
     <div class="product-body">
       <div class="product-main">
         <div class="product-title"><h3>${escapeHtml(p.name)}</h3>${badge?`<span class="featured-badge">${badge}</span>`:""}${unavailable?'<span class="availability-badge">Indisponível</span>':""}</div>

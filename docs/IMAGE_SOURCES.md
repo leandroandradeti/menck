@@ -1,13 +1,13 @@
 # Product Image Sources
 
-The product images in `public/uploads/products` are 1200 x 1200 WebP files. They are derived from the following sources:
+The product images in `public/uploads/products` are 1600 x 1000 WebP files with a 16:10 crop. They are derived from the following sources:
 
 | Local file | Source |
 |---|---|
 | `pastel-dourado.webp` | https://unsplash.com/photos/nZTHb60f9sc |
 | `coxinha-frango.webp` | https://unsplash.com/photos/192G-hELzpg |
-| `risoles-presunto-queijo.webp` | https://commons.wikimedia.org/wiki/File:Kue_risoles.JPG — “Kue risoles” by Midori, CC BY-SA 3.0 |
-| `bolinho-queijo.webp` | https://www.flickr.com/photos/8220615@N05/3342225854 — “Porção de bolinhos de couscous recheados com queijo gruyère e parmesão” by Claudia_midori, CC BY 2.0 |
+| `risoles-presunto-queijo.webp` | https://unsplash.com/photos/7ntwSjz8HZE |
+| `bolinho-queijo.webp` | https://unsplash.com/photos/bT5A5fi40Hc |
 | `bolinho-salsicha.webp` | https://unsplash.com/photos/5aKJeIumdK0 |
 | `bolinho-calabresa.webp` | https://unsplash.com/photos/bT5A5fi40Hc |
 | `croquete-carne.webp` | https://unsplash.com/photos/192G-hELzpg |

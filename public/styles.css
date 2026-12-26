@@ -97,10 +97,10 @@ button { cursor: pointer; }
 .product-card { overflow: hidden; border: 1px solid #eee6de; border-radius: 15px; background: white; box-shadow: 0 4px 12px rgba(65,49,35,.035); transition: transform .18s, box-shadow .18s; }
 .product-card:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(65,49,35,.09); }
 .product-image-wrap { position: relative; display: grid; overflow: hidden; place-items: center; background: #f3ece4; color: #c48a5a; font: 800 34px "Manrope",sans-serif; }
-.card-grid .product-image-wrap { min-height: 174px; flex: 0 0 174px; }
+.card-grid .product-image-wrap { aspect-ratio: 16 / 10; min-height: 0; flex: 0 0 auto; }
 .product-image-wrap.has-image span { display: none; }
 .product-image-wrap.no-image span { display: grid; }
-.product-card img { display: block; width: 100%; height: 174px; object-fit: cover; background: #f3ece4; }
+.product-card img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; background: #f3ece4; }
 .product-body { padding: 13px; }
 .card-grid .product-body { display: flex; flex: 1; flex-direction: column; }
 .product-main { min-width: 0; }
@@ -233,8 +233,7 @@ button { cursor: pointer; }
   .categories { padding-top: 15px; }
   .product-list.card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .product-card { border-radius: 12px; }
-  .product-card img { height: 145px; }
-  .card-grid .product-image-wrap { min-height: 145px; flex-basis: 145px; }
+  .card-grid .product-image-wrap { aspect-ratio: 16 / 10; min-height: 0; flex-basis: auto; }
   .product-body { padding: 10px; }
   .product-title { min-height: 34px; }
   .product-title h3 { font-size: 11px; }
@@ -256,8 +255,7 @@ button { cursor: pointer; }
 @media (max-width: 390px) {
   .public-nav { display: none; }
   .hero-actions { align-items: flex-start; flex-direction: column; gap: 10px; }
-  .product-card img { height: 125px; }
-  .card-grid .product-image-wrap { min-height: 125px; flex-basis: 125px; }
+  .card-grid .product-image-wrap { aspect-ratio: 16 / 10; min-height: 0; flex-basis: auto; }
   .product-foot .price { font-size: 12px; }
   .menu-list .product-card { grid-template-columns: 44px minmax(0, 1fr); }
   .menu-list .product-image-wrap { width: 36px; height: 36px; margin-left: 6px; }
