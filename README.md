@@ -1,4 +1,4 @@
-# MENCK — Hot Roll & Pastelaria
+# MENCK
 
 <div align="center">
 
