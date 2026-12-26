@@ -8,7 +8,7 @@
 
 </div>
 
-![MENCK storefront preview](docs/portfolio-screenshot.png)
+![MENCK storefront preview](docs/dashboard.png)
 
 MENCK is a Next.js application for a public food catalog and an administrative dashboard. It provides product browsing, cart and checkout flow, order management, catalog administration, reports, and configurable WhatsApp contact.
 
