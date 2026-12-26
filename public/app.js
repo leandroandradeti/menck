@@ -8,7 +8,7 @@ async function loadCatalog(){
   state.categories=data.categories;state.products=data.products;state.whatsappNumber=data.whatsappNumber;
   const savedView=localStorage.getItem("menck_menu_view");
   state.view=savedView==="list"||savedView==="cards"?savedView:data.defaultMenuView==="list"?"list":"cards";
-  const featured=state.products.find(product=>mainImage(product));
+  const featured=state.products.find(product=>product.category?.slug==="hot-rolls"&&mainImage(product))||state.products.find(product=>mainImage(product));
   if(featured){
     const heroImage=document.querySelector("#heroImage");
     heroImage.src=mainImage(featured);heroImage.alt=featured.name;heroImage.hidden=false;

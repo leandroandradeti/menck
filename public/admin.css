@@ -183,6 +183,8 @@ a { color: inherit; }
 .error-panel button { border: 0; background: transparent; color: var(--admin-accent-dark); font-weight: 800; }
 .sidebar-overlay { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.theme-select { min-height: 36px; padding: 0 9px; border: 1px solid var(--admin-line); border-radius: 9px; background: var(--admin-surface); color: var(--admin-text); font-size: 10px; font-weight: 700; }
+.login-theme-control { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 @media (max-width: 1100px) {
   .admin-shell.open { grid-template-columns: 226px minmax(0, 1fr); }
@@ -232,4 +234,101 @@ a { color: inherit; }
   .form-actions button { flex: 1; }
   .table-wrap { margin-right: -1px; }
   .error-panel { align-items: flex-start; flex-direction: column; }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --admin-bg: #f6f8fa;
+  --admin-surface: #fff;
+  --admin-surface-soft: #f1f4f8;
+  --admin-text: #283548;
+  --admin-muted: #657487;
+  --admin-line: #d8e0e9;
+  --admin-accent: #536f8d;
+  --admin-accent-dark: #3d5875;
+  --admin-accent-soft: #e8eff6;
+  --admin-shadow: 0 12px 32px rgba(34, 48, 64, .08);
+}
+:root[data-theme="light"] .login-aside { background: linear-gradient(145deg, #7189a1, #536f8d 65%, #405d7b); }
+:root[data-theme="light"] .button-quiet:hover,
+:root[data-theme="light"] .nav-item:hover { background: #f1f4f8; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --admin-bg: #0d131a;
+  --admin-surface: #161f29;
+  --admin-surface-soft: #1d2935;
+  --admin-text: #e8edf3;
+  --admin-muted: #a0adbb;
+  --admin-line: #303d4b;
+  --admin-accent: #f28a36;
+  --admin-accent-dark: #ffad65;
+  --admin-accent-soft: #3b2b1f;
+  --admin-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+}
+:root[data-theme="dark"] .login-wrap,
+:root[data-theme="dark"] .login-card input,
+:root[data-theme="dark"] .account-setup,
+:root[data-theme="dark"] .button-quiet,
+:root[data-theme="dark"] .admin-sidebar,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .menu-toggle,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .toolbar > button,
+:root[data-theme="dark"] .toolbar .button,
+:root[data-theme="dark"] .table-wrap,
+:root[data-theme="dark"] .table-wrap td button,
+:root[data-theme="dark"] .form-modal,
+:root[data-theme="dark"] .modal-close,
+:root[data-theme="dark"] .theme-select,
+:root[data-theme="dark"] .account-setup input,
+:root[data-theme="dark"] .form-modal input,
+:root[data-theme="dark"] .form-modal select,
+:root[data-theme="dark"] .form-modal textarea,
+:root[data-theme="dark"] .report-filters input,
+:root[data-theme="dark"] .report-filters select,
+:root[data-theme="dark"] .toolbar input,
+:root[data-theme="dark"] .toolbar select {
+  border-color: var(--admin-line);
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+}
+:root[data-theme="dark"] .login-wrap,
+:root[data-theme="dark"] .admin-main { background: var(--admin-bg); }
+:root[data-theme="dark"] .login-aside { background: linear-gradient(145deg, #253748, #1b2936 65%, #15212c); }
+:root[data-theme="dark"] .topbar { background: rgba(22,31,41,.96); }
+:root[data-theme="dark"] .login-aside-copy .eyebrow { color: #d5dfeb; }
+:root[data-theme="dark"] .nav-item { color: #a0adbb; }
+:root[data-theme="dark"] .nav-item:hover,
+:root[data-theme="dark"] .nav-item.active { background: #202d39; color: var(--admin-text); }
+:root[data-theme="dark"] .nav-caption,
+:root[data-theme="dark"] .sidebar-brand small,
+:root[data-theme="dark"] .topbar-heading .eyebrow,
+:root[data-theme="dark"] .metric-card span,
+:root[data-theme="dark"] .status-line span,
+:root[data-theme="dark"] .sales-row > span,
+:root[data-theme="dark"] .table-wrap td ul,
+:root[data-theme="dark"] .admin-content > p,
+:root[data-theme="dark"] .admin-content > ul,
+:root[data-theme="dark"] .admin-content > ol,
+:root[data-theme="dark"] .account-form p { color: var(--admin-muted); }
+:root[data-theme="dark"] .profile-avatar { background: #3b2b1f; color: #ffad65; }
+:root[data-theme="dark"] .logout-button:hover { background: #3b2b1f; }
+:root[data-theme="dark"] .status-track,
+:root[data-theme="dark"] .sales-track { background: #2a3744; }
+:root[data-theme="dark"] .table-wrap th { background: var(--admin-surface-soft); color: var(--admin-muted); }
+:root[data-theme="dark"] .table-wrap th,
+:root[data-theme="dark"] .table-wrap td { border-color: #303d4b; }
+:root[data-theme="dark"] .table-wrap tbody tr:hover { background: #1d2935; }
+:root[data-theme="dark"] .table-wrap td button:hover,
+:root[data-theme="dark"] .toolbar > button:hover { background: #202d39; }
+:root[data-theme="dark"] .button-quiet:hover { background: #202d39; }
+:root[data-theme="dark"] .modal-admin { background: rgba(0,0,0,.62); }
+:root[data-theme="dark"] .error-panel { border-color: #603d39; background: #332321; color: #ffc0b7; }
+:root[data-theme="dark"] .error-panel button { color: #ffad65; }
+:root[data-theme="dark"] .theme-select { color-scheme: dark; }
+
+@media (max-width: 600px) {
+  .topbar-actions .theme-select { max-width: 92px; padding: 0 6px; font-size: 9px; }
 }

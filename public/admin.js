@@ -25,7 +25,6 @@ async function api(url,options={}){
 async function checkAuth(){
  try{
   currentUser=await api("/api/auth/me");
-  if(currentUser.firstAccess){showFirstAccess();return}
   setActiveTab(tabFromPath());
   if(location.pathname==="/admin"||location.pathname==="/admin/login")history.replaceState({tab},"",tabRoutes[tab]);
   showAdmin();
@@ -42,21 +41,15 @@ function setUserIdentity(){
  document.querySelector("#topbarUserName").textContent=name;
  document.querySelector("#topbarAvatar").textContent=initial;
 }
-function showLogin(){isAuthenticated=false;clearTimeout(idleTimer);document.body.classList.remove("menu-open");document.querySelector("#loginView").style.removeProperty("display");document.querySelector("#firstAccessView").hidden=true;document.querySelector("#adminView").classList.remove("open");if(location.pathname!=="/admin/login")history.replaceState(null,"","/admin/login"+(new URLSearchParams(location.search).has("expired")?"?expired=1":""));if(new URLSearchParams(location.search).has("expired"))document.querySelector("#loginError").textContent="Sessão encerrada após 15 minutos sem atividade. Entre novamente."}
-function showFirstAccess(){isAuthenticated=true;resetIdleTimer();document.querySelector("#loginView").style.display="none";document.querySelector("#adminView").classList.remove("open");document.querySelector("#firstAccessView").hidden=false}
-function showAdmin(){isAuthenticated=true;document.querySelector("#loginView").style.display="none";document.querySelector("#firstAccessView").hidden=true;document.querySelector("#adminView").classList.add("open");setUserIdentity();resetIdleTimer();loadTab()}
+function showLogin(){isAuthenticated=false;clearTimeout(idleTimer);document.body.classList.remove("menu-open");document.querySelector("#loginView").style.removeProperty("display");document.querySelector("#adminView").classList.remove("open");if(location.pathname!=="/admin/login")history.replaceState(null,"","/admin/login"+(new URLSearchParams(location.search).has("expired")?"?expired=1":""));if(new URLSearchParams(location.search).has("expired"))document.querySelector("#loginError").textContent="Sessão encerrada após 15 minutos sem atividade. Entre novamente."}
+function showAdmin(){isAuthenticated=true;document.querySelector("#loginView").style.display="none";document.querySelector("#adminView").classList.add("open");setUserIdentity();resetIdleTimer();loadTab()}
 function expireSession(){if(!isAuthenticated)return;isAuthenticated=false;clearTimeout(idleTimer);fetch("/api/auth/logout",{method:"POST",keepalive:true}).finally(()=>location.replace("/admin/login?expired=1"))}
 function resetIdleTimer(){clearTimeout(idleTimer);idleTimer=setTimeout(expireSession,idleTimeoutMs)}
 async function recordActivity(){if(!isAuthenticated)return;resetIdleTimer();if(Date.now()-lastActivityPing<60_000)return;lastActivityPing=Date.now();try{const response=await fetch("/api/auth/activity",{method:"POST"});if(response.status===401)expireSession()}catch(error){console.error("Não foi possível renovar a sessão:",error)}}
 ["pointerdown","keydown","touchstart","scroll"].forEach(eventName=>document.addEventListener(eventName,recordActivity,{passive:true}));
-document.querySelector("#firstAccessForm").addEventListener("submit",async e=>{
- e.preventDefault();const error=document.querySelector("#firstAccessError");error.textContent="";
- try{await api("/api/auth/first-access",{method:"POST",body:JSON.stringify({name:document.querySelector("#initialName").value,username:document.querySelector("#initialUsername").value,password:document.querySelector("#initialPassword").value,confirmation:document.querySelector("#initialConfirmation").value})});location.replace("/admin/dashboard")}
- catch(err){error.textContent=err.message}
-});
 document.querySelector("#loginForm").addEventListener("submit",async e=>{
  e.preventDefault();document.querySelector("#loginError").textContent="";
- try{const user=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:document.querySelector("#username").value,password:document.querySelector("#password").value})});currentUser=user;location.replace(user.firstAccess?"/admin":"/admin/dashboard")}
+ try{currentUser=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:document.querySelector("#username").value,password:document.querySelector("#password").value})});location.replace("/admin/dashboard")}
  catch(err){document.querySelector("#loginError").textContent=err.message}
 });
 document.querySelector("#logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});isAuthenticated=false;clearTimeout(idleTimer);history.replaceState(null,"","/admin/login");showLogin()}catch(err){alert(err.message)}};
@@ -131,8 +124,7 @@ async function renderReports(content){
 function downloadCsv(report){const rows=[["Indicador","Valor"],["Pedidos recebidos",report.totalOrders],["Vendas pagas (centavos)",report.paidRevenueCents],["Média paga (centavos)",report.averagePaidOrderCents],...Object.entries(report.statusCounts).map(([status,count])=>[status,count])];const csv=rows.map(row=>row.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\r\n");const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));link.download="relatorio-menck.csv";link.click();URL.revokeObjectURL(link.href)}
 async function renderAccount(content){
  currentUser=await api("/api/auth/me");
- content.innerHTML=`<div class="form-modal account-form"><p>Usuário atual: <strong>${escapeHtml(currentUser.username)}</strong></p><form id="accountForm"><label>Nome</label><input id="accountName" value="${escapeHtml(currentUser.name)}" required minlength="2"><label>Novo nome de usuário (opcional)</label><input id="accountUsername" value="${escapeHtml(currentUser.username)}" required minlength="3"><label>Senha atual</label><input id="currentPassword" type="password" autocomplete="current-password" required><label>Nova senha (opcional, mínimo 12 caracteres)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12"><label>Confirme a nova senha</label><input id="newConfirmation" type="password" autocomplete="new-password"><p id="accountMessage" class="form-message"></p><div class="form-actions"><button class="save" type="submit">Salvar alterações</button></div></form></div>`;
- document.querySelector("#accountForm").onsubmit=async e=>{e.preventDefault();const message=document.querySelector("#accountMessage");message.textContent="";try{const updated=await api("/api/auth/account",{method:"PUT",body:JSON.stringify({name:document.querySelector("#accountName").value,username:document.querySelector("#accountUsername").value,currentPassword:document.querySelector("#currentPassword").value,newPassword:document.querySelector("#newPassword").value||undefined,confirmation:document.querySelector("#newConfirmation").value||undefined})});currentUser=updated;message.style.color="#86efac";message.textContent="Dados da conta atualizados.";document.querySelector("#currentPassword").value="";document.querySelector("#newPassword").value="";document.querySelector("#newConfirmation").value=""}catch(err){message.style.color="#ff9c9c";message.textContent=err.message}};
+ content.innerHTML=`<div class="form-modal account-form"><p>Usuário administrativo: <strong>${escapeHtml(currentUser.username)}</strong></p><p>Esta conta é gerenciada pelas variáveis <code>ADMIN_INITIAL_USERNAME</code> e <code>ADMIN_INITIAL_PASSWORD</code> do arquivo de ambiente.</p><p>Para alterar o acesso, atualize o arquivo de ambiente e reinicie o servidor.</p></div>`;
 }
 async function renderOrders(content,closedOnly=false){
  content.innerHTML=`<div class="toolbar report-filters"><input id="orderSearch" placeholder="Código, cliente ou telefone"><select id="orderStatus"><option value="">Todos os status</option>${Object.entries(statusNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select><input id="ordersFrom" type="date"><input id="ordersTo" type="date"><button id="searchOrders">Buscar</button></div><div id="ordersResults"></div>`;

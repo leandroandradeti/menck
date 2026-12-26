@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f8">
   <title>MENCK — Painel Administrativo</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin.css">
 </head>
@@ -17,6 +19,13 @@
         <span class="brand-mark">M</span>
         <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
       </a>
+      <div class="login-theme-control">
+        <select class="theme-select" data-theme-select aria-label="Tema visual">
+          <option value="colorful">Colorido</option>
+          <option value="light">Claro</option>
+          <option value="dark">Escuro</option>
+        </select>
+      </div>
       <div class="login-heading">
         <span class="eyebrow">ACESSO RESTRITO</span>
         <h1>Bem-vinda de volta</h1>
@@ -42,28 +51,6 @@
         <span class="aside-food">✳</span>
       </div>
     </div>
-  </section>
-
-  <section id="firstAccessView" class="account-setup" hidden>
-    <a class="admin-brand" href="/">
-      <span class="brand-mark">M</span>
-      <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
-    </a>
-    <span class="eyebrow">PRIMEIRO ACESSO</span>
-    <h1>Configure sua conta</h1>
-    <p>Escolha um usuário e uma senha permanentes para proteger o painel.</p>
-    <form id="firstAccessForm">
-      <label for="initialName">Seu nome</label>
-      <input id="initialName" placeholder="Nome da proprietária" autocomplete="name" required minlength="2" maxlength="80">
-      <label for="initialUsername">Novo nome de usuário</label>
-      <input id="initialUsername" placeholder="Escolha seu usuário" autocomplete="username" required minlength="3" maxlength="40">
-      <label for="initialPassword">Nova senha</label>
-      <input id="initialPassword" type="password" placeholder="Mínimo de 12 caracteres" autocomplete="new-password" required minlength="12">
-      <label for="initialConfirmation">Confirme a nova senha</label>
-      <input id="initialConfirmation" type="password" placeholder="Digite novamente a senha" autocomplete="new-password" required minlength="12">
-      <p id="firstAccessError" class="form-message" role="alert"></p>
-      <button class="button button-primary" type="submit">Salvar e acessar o painel <span aria-hidden="true">→</span></button>
-    </form>
   </section>
 
   <section id="adminView" class="admin-shell">
@@ -147,6 +134,11 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <select class="theme-select" data-theme-select aria-label="Tema visual">
+            <option value="colorful">Colorido</option>
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+          </select>
           <a class="button button-quiet topbar-store-link" href="/">Ver loja <span aria-hidden="true">↗</span></a>
           <div class="topbar-user">
             <span id="topbarAvatar" class="profile-avatar">M</span>

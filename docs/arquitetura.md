@@ -1,31 +1,41 @@
 # Arquitetura
 
-O Menck é uma aplicação web de processo único: servidor Node.js/Express, frontend estático e SQLite local acessado pelo Prisma ORM. Loja pública e painel administrativo têm páginas e estilos separados, mas compartilham o backend e a origem HTTP.
+A aplicação usa Next.js App Router, React e TypeScript. O frontend atual permanece em HTML/CSS/JavaScript dentro de `public`, encapsulado por páginas React para preservar identidade e comportamento.
 
-## Componentes
+## Camadas
 
-| Componente | Localização | Responsabilidade |
+```text
+Navegador
+  -> páginas React / scripts públicos
+  -> API Next.js
+  -> serviços TypeScript
+  -> repositório JSON
+  -> arquivos em src/data
+```
+
+- `src/app/page.tsx` e `src/app/admin/[[...section]]/page.tsx` montam as páginas existentes.
+- `src/app/api/[...path]/route.ts` mantém os contratos HTTP usados pelo frontend.
+- `src/services` aplica validações e regras de catálogo, autenticação, pedidos e relatórios.
+- `src/repositories/json.repository.ts` centraliza leituras e escritas.
+- `src/data` contém os JSON versionados.
+
+## Dados
+
+| Arquivo | Uso | Vercel |
 |---|---|---|
-| Loja pública | `public/index.html`, `public/app.js`, `public/styles.css` | Catálogo, sacola e checkout |
-| Painel administrativo | `public/admin.html`, `public/admin.js`, `public/admin.css` | Login, pedidos, relatórios, catálogo e conta |
-| Aplicação HTTP | `src/app.ts` | Middleware, rotas, validação, regras e respostas |
-| Inicialização | `src/server.ts` | Provisiona a conta inicial e inicia o servidor |
-| Configuração | `src/config/environment.ts` | Variáveis de ambiente e configuração do processo |
-| Persistência | `src/database/prisma.ts`, `prisma/schema.prisma` | Cliente Prisma, modelos e relações |
-| Testes | `tests/workflows.test.ts` | Testes de integração com SQLite descartável |
+| `catalog.json` | Categorias e produtos | Leitura do bundle |
+| `settings.json` | WhatsApp e modo do cardápio | Leitura do bundle |
+| `orders.json` | Pedidos e histórico | Somente gravação local |
 
-## Fluxo de uma requisição
+Os arquivos JSON são carregados pelo bundle na Vercel. Escritas são bloqueadas por `process.env.VERCEL`, porque o filesystem serverless não é persistente.
+O único administrador é validado diretamente por `ADMIN_INITIAL_USERNAME` e `ADMIN_INITIAL_PASSWORD`; a conta não é gravada em JSON nem exige configuração no primeiro acesso.
 
-1. O navegador obtém páginas e assets estáticos servidos pelo Express.
-2. O JavaScript chama endpoints JSON na mesma origem.
-3. O backend valida e autoriza a operação.
-4. Prisma persiste ou consulta os dados SQLite.
-5. Sessões administrativas são representadas por cookie `HttpOnly`.
+## Sessão
 
-O pedido é gravado pelo backend antes de o navegador abrir o link `wa.me`. O WhatsApp é uma navegação externa, não um serviço de backend ou confirmação de pagamento.
+A sessão administrativa usa um cookie HTTP-only assinado com HMAC. Não há store de sessão externo nem estado em memória compartilhado.
 
-## Layout de banco
+## Limites
 
-Schema, migrations e seed permanecem em `prisma/`, conforme configuração atual do Prisma. Não mover ou duplicar esses arquivos em `database/` sem revisar a configuração do CLI e os scripts npm; isso pode criar fontes de verdade divergentes.
-
-Para tabelas e relações, consulte [Banco de dados](./banco-de-dados.md). Para detalhes completos do inventário e das rotas, consulte o [README principal](../README.md).
+- O catálogo e as configurações versionadas continuam disponíveis na Vercel.
+- Checkout, pedidos e administração exigem armazenamento externo permanente.
+- O armazenamento externo não foi integrado porque a solicitação exige aprovação prévia.

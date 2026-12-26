@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f28a36">
-  <title>MENCK — Hot Roll &amp; Pastelaria</title>
+  <title>Hot Roll &amp; Pastelaria</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="/theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -23,6 +25,11 @@
           <a href="#catalogo">Cardápio</a>
           <a href="#sobre">Nossa loja</a>
         </nav>
+        <select class="theme-select" data-theme-select aria-label="Tema visual">
+          <option value="colorful">Colorido</option>
+          <option value="light">Claro</option>
+          <option value="dark">Escuro</option>
+        </select>
         <button class="cart-button" id="cartButton" type="button" aria-label="Abrir sacola">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="10" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>
           <span class="cart-label">Sacola</span><span id="cartCount" class="cart-count">0</span>
