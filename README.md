@@ -22,8 +22,7 @@ The project provides two main experiences:
 - Public catalog with category filters and text search.
 - Configurable list or card menu view.
 - Browser-persisted cart and theme preferences.
-- Idempotent checkout flow.
-- Order creation and customer contact handoff.
+- Checkout message generation and customer contact handoff.
 - Administrative authentication and session protection.
 - Order filtering, status history, and reports.
 - Product and category management.
@@ -115,12 +114,10 @@ The project currently uses JSON files instead of a database:
 
 - Catalog data contains categories, products, options, and images.
 - Settings data contains customer contact and menu preferences.
-- Order data contains orders and status history.
+- Existing order data contains orders and status history.
 - Local writes use temporary files and atomic rename operations.
 
-The JSON repository is suitable for local development and read-only use. A production environment that requires checkout, order management, catalog administration, or image uploads needs persistent external storage.
-
-Browser storage is used only for non-shared preferences and cart state. It is not used as shared persistence.
+The storefront builds the checkout message in the browser and opens a WhatsApp conversation; it does not create a saved order record. Browser storage is used only for non-shared preferences and cart state, not as shared persistence. Other local JSON writes require persistent storage when deployed to an environment with an ephemeral filesystem.
 
 ## Testing
 
@@ -149,4 +146,4 @@ npm test
 
 ## Known Limitation
 
-JSON-file persistence is not a shared production database. Production checkout, order management, catalog administration, and image uploads require permanent external storage.
+The WhatsApp checkout sends a message but does not save a corresponding order in the administrative dashboard. JSON-file persistence is not a shared production database, so administrative changes require permanent external storage in deployed environments.

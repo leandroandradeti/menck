@@ -137,11 +137,14 @@ test("orders are idempotent and status/report rules work", async () => {
   });
   const cookie = sessionCookie(login);
   assert.ok(cookie);
+  const beforeReport = await call("GET", "api/admin/reports", undefined, cookie);
+  assert.equal(beforeReport.status, 200);
+  const baselinePaidOrdersCount = (await beforeReport.json()).paidOrdersCount as number;
   const paid = await call("PATCH", `api/admin/orders/${first.id}/status`, { status: "pago" }, cookie);
   assert.equal(paid.status, 200);
   const report = await call("GET", "api/admin/reports", undefined, cookie);
   assert.equal(report.status, 200);
-  assert.equal((await report.json()).paidOrdersCount, 1);
+  assert.equal((await report.json()).paidOrdersCount, baselinePaidOrdersCount + 1);
 });
 
 test("Vercel writes fail explicitly instead of pretending to persist", async () => {
