@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
 import { NextRequest, type NextResponse } from "next/server";
 import { createSessionToken } from "../src/auth/session";
 
@@ -259,4 +260,104 @@ test("read-only persistence rejects writes with an explicit error", async () => 
     if (originalReadOnly === undefined) delete process.env.JSON_PERSISTENCE_READ_ONLY;
     else process.env.JSON_PERSISTENCE_READ_ONLY = originalReadOnly;
   }
+});
+
+test("public checkout sends order details to WhatsApp without creating a persisted order", async () => {
+  const elements = new Map<string, {
+    dataset: Record<string, string>;
+    classList: { add: (...tokens: string[]) => void; remove: (...tokens: string[]) => void; toggle: (...tokens: string[]) => void };
+    innerHTML: string;
+    textContent: string;
+    value: string;
+    disabled: boolean;
+    hidden: boolean;
+    onclick?: () => void | Promise<void>;
+    addEventListener: () => void;
+    setAttribute: () => void;
+    removeAttribute: () => void;
+    reportValidity: () => boolean;
+  }>();
+  const createElement = () => ({
+    dataset: {} as Record<string, string>,
+    classList: { add: (..._tokens: string[]) => undefined, remove: (..._tokens: string[]) => undefined, toggle: (..._tokens: string[]) => undefined },
+    innerHTML: "",
+    textContent: "",
+    value: "",
+    disabled: false,
+    hidden: false,
+    onclick: undefined as (() => void | Promise<void>) | undefined,
+    addEventListener: () => undefined,
+    setAttribute: () => undefined,
+    removeAttribute: () => undefined,
+    reportValidity: () => true,
+  });
+  const querySelector = (selector: string) => {
+    let element = elements.get(selector);
+    if (!element) {
+      element = createElement();
+      elements.set(selector, element);
+    }
+    return element;
+  };
+  const cart = [{
+    key: "1-un",
+    productId: 1,
+    optionId: null,
+    name: "Coxinha",
+    option: "un",
+    price: 6,
+    quantity: 1,
+  }];
+  const fetchPaths: string[] = [];
+  const storage = new Map<string, string>([["storefront_cart", JSON.stringify(cart)]]);
+  let redirectUrl = "";
+  const document = {
+    querySelector,
+    querySelectorAll: () => [],
+    createElement,
+    body: { append: () => undefined },
+  };
+  const window = {
+    applyStoreProfile: (profile: { locale: string; currency: string }) => profile,
+    matchMedia: () => ({ matches: true }),
+  };
+  const localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  };
+  const fetchMock = async (url: string) => {
+    fetchPaths.push(url);
+    return {
+      ok: true,
+      json: async () => ({
+        categories: [],
+        products: [],
+        whatsappNumber: "5511999999999",
+        defaultMenuView: "cards",
+        storeProfile: { locale: "pt-BR", currency: "BRL" },
+      }),
+    };
+  };
+  querySelector("#customerName").value = "Cliente de Teste";
+  querySelector("#customerPhone").value = "11999999999";
+  querySelector("#orderNote").value = "Sem cebola";
+
+  runInNewContext(fs.readFileSync(path.join(originalCwd, "public", "app.js"), "utf8"), {
+    document,
+    window,
+    localStorage,
+    fetch: fetchMock,
+    location: { assign: (url: string) => { redirectUrl = url; } },
+  });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  await querySelector("#checkout").onclick?.();
+
+  assert.deepEqual(fetchPaths, ["/api/catalog"]);
+  assert.equal(new URL(redirectUrl).host, "wa.me");
+  const message = new URL(redirectUrl).searchParams.get("text") ?? "";
+  assert.match(message, /1x Coxinha \(un\)/);
+  assert.match(message, /Nome: Cliente de Teste/);
+  assert.match(message, /Telefone: 11999999999/);
+  assert.match(message, /Observações: Sem cebola/);
+  assert.match(message, /Total:\s*R\$\s*6,00/);
 });

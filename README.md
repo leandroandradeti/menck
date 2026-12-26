@@ -16,8 +16,10 @@ A configurable storefront and administrative dashboard for independent shops. It
 ## Architecture
 
 ```text
-Browser interfaces → API routes → services → JSON repository
-                                  ↘ store profile configuration
+Public catalog → API routes → services → JSON repository
+Public checkout → WhatsApp handoff
+Admin interface → API routes → services → JSON repository
+                               ↘ store profile configuration
 ```
 
 The storefront, dashboard, API, business services, configuration, and data access are separated so store-specific presentation and catalog data can be changed without duplicating application logic.
@@ -59,9 +61,9 @@ npm start
 
 ## Data and persistence
 
-Catalog, settings, and order records use JSON files in `src/data`. Local writes use temporary files and atomic renames. Set `JSON_PERSISTENCE_READ_ONLY=true` when the deployment's filesystem must not be written; write operations then return an explicit error.
+The public checkout sends the cart details to the store through WhatsApp and does not create a server-side order record. Catalog, settings, and order records managed through the API use JSON files in `src/data`. Local writes use temporary files and atomic renames. Set `JSON_PERSISTENCE_READ_ONLY=true` when the deployment's filesystem must not be written; write operations then return an explicit error.
 
-The repository does not include a shared database adapter. Environments with ephemeral filesystems need a persistent storage adapter before enabling order creation, administration, or image uploads.
+The repository does not include a shared database adapter. Environments with ephemeral filesystems need persistent storage before relying on persisted order management, administration, or image uploads.
 
 ## Testing
 

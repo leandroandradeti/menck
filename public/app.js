@@ -1,7 +1,7 @@
 let storeLocale="pt-BR",storeCurrency="BRL";
 const format = value => new Intl.NumberFormat(storeLocale,{style:"currency",currency:storeCurrency}).format(value);
 const escapeHtml = value => String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-let state={categories:[],products:[],whatsappNumber:"",category:"todos",search:"",view:"cards",selectedOptions:{},cart:[],dialogProduct:null,dialogOption:null,qty:1,checkoutToken:null};
+let state={categories:[],products:[],whatsappNumber:"",category:"todos",search:"",view:"cards",selectedOptions:{},cart:[],dialogProduct:null,dialogOption:null,qty:1};
 
 async function loadCatalog(){
   const response=await fetch("/api/catalog");
@@ -154,11 +154,10 @@ document.querySelector("#dialogAdd").onclick=()=>{
   const imagePath=mainImage(p);
   const key=`${p.id}-${label||"simple"}`;const found=state.cart.find(i=>i.key===key);
   if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:imagePath});
-  state.checkoutToken=null;
   saveCart();document.querySelector("#productDialog").close();
   animateCartAddition(sourceRect,imagePath);
 };
-function saveCart(){state.checkoutToken=null;localStorage.setItem("storefront_cart",JSON.stringify(state.cart));renderCart()}
+function saveCart(){localStorage.setItem("storefront_cart",JSON.stringify(state.cart));renderCart()}
 try{state.cart=JSON.parse(localStorage.getItem("storefront_cart")||"[]")}catch{state.cart=[]}
 function renderCart(){
   const count=state.cart.reduce((n,i)=>n+i.quantity,0),total=state.cart.reduce((n,i)=>n+i.price*i.quantity,0);
@@ -176,11 +175,6 @@ document.querySelector("#cartItems").addEventListener("click",e=>{
 document.querySelector("#cartButton").onclick=()=>{document.querySelector("#cartDrawer").classList.add("open");document.querySelector("#overlay").classList.add("open")};
 function closeCart(){document.querySelector("#cartDrawer").classList.remove("open");document.querySelector("#overlay").classList.remove("open")}
 document.querySelector("#closeCart").onclick=closeCart;document.querySelector("#overlay").onclick=closeCart;
-function checkoutToken(){
-  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
-  const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
-  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
-}
 function setCheckoutState(status){
   const button=document.querySelector("#checkout");
   const label=document.querySelector("#checkoutLabel");
@@ -206,24 +200,17 @@ document.querySelector("#checkout").onclick=async()=>{
   const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError");
   error.textContent="";
   if(!name.reportValidity()||!phone.reportValidity())return;
+  const note=document.querySelector("#orderNote").value;
+  const total=state.cart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+  const lines=[`Olá! Gostaria de fazer este pedido:`,...state.cart.map(item=>`• ${item.quantity}x ${item.name}${item.option?" ("+item.option+")":""} — ${format(item.price*item.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(note?[`Observações: ${note}`]:[]),"",`Total: ${format(total)}`];
   const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
   if(!whatsappNumber){error.textContent="Configure o contato da loja antes de receber pedidos.";return}
-  if(state.cart.some(item=>!item.productId)){error.textContent="Remova os itens antigos da sacola e adicione-os novamente.";return}
+  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
   setCheckoutState("processing");
-  try{
-    state.checkoutToken ||= checkoutToken();
-    const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      checkoutToken:state.checkoutToken,customerName:name.value,customerPhone:phone.value,note:document.querySelector("#orderNote").value,
-      items:state.cart.map(item=>({productId:item.productId,optionId:item.optionId,quantity:item.quantity}))
-    })});
-    const order=await response.json();if(!response.ok)throw new Error(order.error||"Não foi possível registrar o pedido");
-    const total=format(order.totalCents/100);
-    const lines=[`Olá! Gostaria de confirmar o pedido ${order.orderCode}:`,...state.cart.map(i=>`• ${i.quantity}x ${i.name}${i.option?" ("+i.option+")":""} — ${format(i.price*i.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(document.querySelector("#orderNote").value?[`Observações: ${document.querySelector("#orderNote").value}`]:[]),"",`Total: ${total}`,"Status: aguardando confirmação do pagamento."];
-    const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
-    setCheckoutState("success");
-    await waitForCheckoutAnimation();
-    location.assign(whatsappUrl);
-  }catch(err){error.textContent=err.message;setCheckoutState("idle")}
+  await waitForCheckoutAnimation(180);
+  setCheckoutState("success");
+  await waitForCheckoutAnimation(450);
+  location.assign(whatsappUrl);
 };
 loadCatalog().catch(()=>{
   document.querySelector("#categorySummary").textContent="O catálogo não pôde ser carregado.";
