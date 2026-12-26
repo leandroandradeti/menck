@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Script from "next/script";
 
 export const metadata: Metadata = {
-  title: "MENCK — Hot Roll & Pastelaria",
+  title: "MENCK",
   description: "Cardápio e gestão da MENCK",
 };
 
