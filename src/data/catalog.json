@@ -1340,9 +1340,9 @@
       "images": [
         {
           "id": 38,
-          "fileName": "photo-1626700051175-6818013e1d4f",
-          "path": "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=800&q=80",
-          "filePath": "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=800&q=80",
+          "fileName": "hot-roll-tradicional.webp",
+          "path": "/uploads/products/hot-roll-tradicional.webp",
+          "filePath": "/uploads/products/hot-roll-tradicional.webp",
           "altText": "Hot Roll Tradicional de Salmão Grelhado com Molho Tarê",
           "isMain": true,
           "isPrimary": true,
@@ -1608,9 +1608,9 @@
       "images": [
         {
           "id": 42,
-          "fileName": "photo-1617196034183-421b4917c92d",
-          "path": "https://images.unsplash.com/photo-1617196034183-421b4917c92d?auto=format&fit=crop&w=800&q=80",
-          "filePath": "https://images.unsplash.com/photo-1617196034183-421b4917c92d?auto=format&fit=crop&w=800&q=80",
+          "fileName": "hot-roll-misto-40.webp",
+          "path": "/uploads/products/hot-roll-misto-40.webp",
+          "filePath": "/uploads/products/hot-roll-misto-40.webp",
           "altText": "Hot Roll Misto (40 unidades) — Tradicional, Cebolinha e Doritos",
           "isMain": true,
           "isPrimary": true,
@@ -1642,9 +1642,9 @@
       "images": [
         {
           "id": 43,
-          "fileName": "photo-1617196034183-421b4917c92d",
-          "path": "https://images.unsplash.com/photo-1617196034183-421b4917c92d?auto=format&fit=crop&w=800&q=80",
-          "filePath": "https://images.unsplash.com/photo-1617196034183-421b4917c92d?auto=format&fit=crop&w=800&q=80",
+          "fileName": "hot-roll-misto-40.webp",
+          "path": "/uploads/products/hot-roll-misto-40.webp",
+          "filePath": "/uploads/products/hot-roll-misto-40.webp",
           "altText": "Hot Roll Misto (40 unidades) — Completo 4 Sabores",
           "isMain": true,
           "isPrimary": true,
