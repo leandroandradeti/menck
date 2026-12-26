@@ -117,12 +117,50 @@ document.querySelector("#dialogOptions").addEventListener("click",e=>{
 document.querySelector("#closeDialog").onclick=()=>document.querySelector("#productDialog").close();
 document.querySelector("#minusQty").onclick=()=>{if(state.qty>1){state.qty--;document.querySelector("#dialogQty").textContent=state.qty}};
 document.querySelector("#plusQty").onclick=()=>{state.qty++;document.querySelector("#dialogQty").textContent=state.qty};
+let cartButtonAnimationTimeout;
+function animateCartAddition(sourceRect,imagePath){
+  const cartButton=document.querySelector("#cartButton");
+  const count=document.querySelector("#cartCount");
+  cartButton.classList.remove("added");
+  void cartButton.offsetWidth;
+  cartButton.classList.add("added");
+  window.clearTimeout(cartButtonAnimationTimeout);
+  cartButtonAnimationTimeout=window.setTimeout(()=>cartButton.classList.remove("added"),650);
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    count.classList.remove("bump");
+    void count.offsetWidth;
+    count.classList.add("bump");
+    const targetRect=cartButton.getBoundingClientRect();
+    const flyer=imagePath?document.createElement("img"):document.createElement("span");
+    const size=68;
+    flyer.className="cart-flight";
+    flyer.setAttribute("aria-hidden","true");
+    if(imagePath){flyer.alt="";flyer.src=imagePath}
+    else flyer.textContent="+";
+    flyer.style.left=`${sourceRect.left+sourceRect.width/2-size/2}px`;
+    flyer.style.top=`${sourceRect.top+sourceRect.height/2-size/2}px`;
+    document.body.append(flyer);
+    if(typeof flyer.animate==="function"){
+      const deltaX=targetRect.left+targetRect.width/2-(sourceRect.left+sourceRect.width/2);
+      const deltaY=targetRect.top+targetRect.height/2-(sourceRect.top+sourceRect.height/2);
+      const animation=flyer.animate(
+        [{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${deltaX}px,${deltaY}px) scale(.2)`,opacity:0}],
+        {duration:560,easing:"cubic-bezier(.2,.7,.25,1)",fill:"forwards"},
+      );
+      animation.onfinish=()=>flyer.remove();
+    }else flyer.remove();
+  }
+}
 document.querySelector("#dialogAdd").onclick=()=>{
   const p=state.dialogProduct;const option=state.dialogOption;const price=option?.price||p.price;const label=option?(option.fullLabel||option.label):p.unitLabel||"";
+  const dialogImage=document.querySelector("#dialogImage");
+  const source=(dialogImage.hidden||!dialogImage.getBoundingClientRect().width)?document.querySelector("#dialogAdd"):dialogImage;
+  const sourceRect=source.getBoundingClientRect();
+  const imagePath=mainImage(p);
   const key=`${p.id}-${label||"simple"}`;const found=state.cart.find(i=>i.key===key);
-  if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:mainImage(p)});
+  if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:imagePath});
   saveCart();document.querySelector("#productDialog").close();
-  const cartButton=document.querySelector("#cartButton");cartButton.classList.add("added");setTimeout(()=>cartButton.classList.remove("added"),700);
+  animateCartAddition(sourceRect,imagePath);
 };
 function saveCart(){localStorage.setItem("menck_cart",JSON.stringify(state.cart));renderCart()}
 try{state.cart=JSON.parse(localStorage.getItem("menck_cart")||"[]")}catch{state.cart=[]}
@@ -142,7 +180,28 @@ document.querySelector("#cartItems").addEventListener("click",e=>{
 document.querySelector("#cartButton").onclick=()=>{document.querySelector("#cartDrawer").classList.add("open");document.querySelector("#overlay").classList.add("open")};
 function closeCart(){document.querySelector("#cartDrawer").classList.remove("open");document.querySelector("#overlay").classList.remove("open")}
 document.querySelector("#closeCart").onclick=closeCart;document.querySelector("#overlay").onclick=closeCart;
-document.querySelector("#checkout").onclick=()=>{
+function setCheckoutState(status){
+  const button=document.querySelector("#checkout");
+  const label=document.querySelector("#checkoutLabel");
+  const icon=document.querySelector("#checkoutIcon");
+  button.classList.remove("is-processing","is-success");
+  button.disabled=status!=="idle"||state.cart.length===0;
+  if(status==="processing"){
+    button.classList.add("is-processing");button.setAttribute("aria-busy","true");
+    label.textContent="Finalizando pedido...";icon.textContent="";
+  }else if(status==="success"){
+    button.classList.add("is-success");button.setAttribute("aria-busy","true");
+    label.textContent="Pedido pronto! Abrindo WhatsApp";icon.textContent="✓";
+  }else{
+    button.removeAttribute("aria-busy");
+    label.textContent="Continuar pelo WhatsApp";icon.textContent="→";
+  }
+}
+function waitForCheckoutAnimation(duration=650){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return Promise.resolve();
+  return new Promise(resolve=>window.setTimeout(resolve,duration));
+}
+document.querySelector("#checkout").onclick=async()=>{
   const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError");
   error.textContent="";
   if(!name.reportValidity()||!phone.reportValidity())return;
@@ -152,7 +211,12 @@ document.querySelector("#checkout").onclick=()=>{
   const lines=[`Olá! Gostaria de fazer este pedido:`,...state.cart.map(item=>`• ${item.quantity}x ${item.name}${item.option?" ("+item.option+")":""} — ${format(item.price*item.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(note?[`Observações: ${note}`]:[]),"",`Total: ${format(total)}`];
   const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
   if(!whatsappNumber){error.textContent="O número de WhatsApp da loja não está configurado.";return}
-  location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`);
+  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+  setCheckoutState("processing");
+  await waitForCheckoutAnimation(180);
+  setCheckoutState("success");
+  await waitForCheckoutAnimation(450);
+  location.assign(whatsappUrl);
 };
 loadCatalog().catch(()=>{
   document.querySelector("#categorySummary").textContent="O cardápio não pôde ser carregado.";
