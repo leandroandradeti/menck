@@ -1,13 +1,13 @@
-let tab="dashboard",products=[],categories=[],isAuthenticated=false,idleTimer,lastActivityPing=0,currentUser=null;
+let tab="dashboard",products=[],categories=[],isAuthenticated=false,idleTimer,lastActivityPing=0,currentUser=null,storeName="Sua loja",storeLocale="pt-BR",storeCurrency="BRL",storeTimeZone="UTC";
 const idleTimeoutMs=15*60*1000;
 const tabRoutes={dashboard:"/admin/dashboard",orders:"/admin/orders",history:"/admin/history",products:"/admin/products",categories:"/admin/categories",reports:"/admin/reports",settings:"/admin/settings",account:"/admin/account",backup:"/admin/backup"};
-const tabTitles={dashboard:"Dashboard",orders:"Pedidos",history:"Histórico de pedidos",reports:"Relatórios",account:"Minha Conta",products:"Produtos",categories:"Categorias",settings:"Loja e WhatsApp",backup:"Backup de dados"};
+const tabTitles={dashboard:"Dashboard",orders:"Pedidos",history:"Histórico de pedidos",reports:"Relatórios",account:"Minha Conta",products:"Produtos",categories:"Categorias",settings:"Loja e contato",backup:"Backup de dados"};
 function tabFromPath(){return Object.keys(tabRoutes).find(key=>tabRoutes[key]===location.pathname)||"dashboard"}
 function setActiveTab(nextTab,updateUrl=false){
  tab=tabRoutes[nextTab]?nextTab:"dashboard";
  document.querySelectorAll("[data-tab]").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab));
  document.querySelector("#adminTitle").textContent=tabTitles[tab];
- document.title=`${tabTitles[tab]} — MENCK`;
+ document.title=`${tabTitles[tab]} — ${storeName}`;
  if(updateUrl&&location.pathname!==tabRoutes[tab])history.pushState({tab},"",tabRoutes[tab]);
  document.body.classList.remove("menu-open");
  document.querySelector("#menuToggle").setAttribute("aria-expanded","false");
@@ -21,6 +21,11 @@ async function api(url,options={}){
  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Erro na operação")}
  return response.status===204?null:response.json();
 }
+const storeProfileReady=api("/api/catalog").then(data=>{
+ const store=window.applyStoreProfile(data.storeProfile);
+ storeName=store.name;storeLocale=store.locale;storeCurrency=store.currency;storeTimeZone=store.timeZone;
+ document.title=`${tabTitles[tab]} — ${storeName}`;
+}).catch(error=>console.error("Não foi possível carregar a identidade da loja.",error));
 
 async function checkAuth(){
  try{
@@ -34,7 +39,7 @@ async function checkAuth(){
  }
 }
 function setUserIdentity(){
- const name=currentUser?.name||"Administradora",username=currentUser?.username||"admin",initial=(name.trim()[0]||"M").toUpperCase();
+ const name=currentUser?.name||"Administrador",username=currentUser?.username||"admin",initial=(name.trim()[0]||"A").toUpperCase();
  document.querySelector("#sidebarUserName").textContent=name;
  document.querySelector("#sidebarUsername").textContent=`@${username}`;
  document.querySelector("#sidebarAvatar").textContent=initial;
@@ -60,10 +65,11 @@ document.querySelector("#cancelProductModal").addEventListener("click",()=>docum
 document.querySelector("#productModal").addEventListener("click",event=>{if(event.target.id==="productModal")document.querySelector("#productModal").classList.remove("open")});
 window.addEventListener("popstate",()=>{if(!isAuthenticated)return;setActiveTab(tabFromPath())});
 
-const money=cents=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
+const money=cents=>new Intl.NumberFormat(storeLocale,{style:"currency",currency:storeCurrency}).format(cents/100);
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const statusNames={aguardando_pagamento:"Aguardando pagamento",pago:"Pago",concluido:"Concluído",cancelado:"Cancelado",nao_concretizado:"Não concretizado",aguardando_retirada:"Aguardando retirada",entregue:"Entregue",outro:"Outro"};
-function dateInput(value){return value.toISOString().slice(0,10)}
+function storeDate(value){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:storeTimeZone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(value);const date=Object.fromEntries(parts.map(part=>[part.type,part.value]));return `${date.year}-${date.month}-${date.day}`}
+function shiftDate(date,days){const [year,month,day]=date.split("-").map(Number);return new Date(Date.UTC(year,month-1,day+days)).toISOString().slice(0,10)}
 
 async function loadTab(){
  const content=document.querySelector("#adminContent");
@@ -83,7 +89,7 @@ async function loadTab(){
  if(tab==="account") await renderAccount(content);
  if(tab==="products"){
   [products,categories]=await Promise.all([api("/api/admin/products"),api("/api/admin/categories")]);
-   content.innerHTML=`<div class="toolbar"><button id="newProduct">+ Novo produto</button></div><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>${products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.category.name)}</td><td>R$ ${p.price.toFixed(2).replace(".",",")}</td><td>${p.active?"Ativo":"Inativo"}</td><td><button data-edit="${p.id}">Editar</button> <button class="danger" data-delete-product="${p.id}">Excluir</button></td></tr>`).join("")}</tbody></table></div>`;
+   content.innerHTML=`<div class="toolbar"><button id="newProduct">+ Novo produto</button></div><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>${products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.category.name)}</td><td>${money(Math.round(p.price*100))}</td><td>${p.active?"Ativo":"Inativo"}</td><td><button data-edit="${p.id}">Editar</button> <button class="danger" data-delete-product="${p.id}">Excluir</button></td></tr>`).join("")}</tbody></table></div>`;
   fillCategorySelect();
   document.querySelector("#newProduct").onclick=openNewProduct;
   content.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEditProduct(products.find(p=>p.id===Number(b.dataset.edit))));
@@ -97,12 +103,12 @@ async function loadTab(){
  }
  if(tab==="settings"){
   const settings=await api("/api/admin/settings"),whatsapp=settings.find(s=>s.key==="whatsappNumber")?.value||"",defaultMenuView=settings.find(s=>s.key==="defaultMenuView")?.value==="list"?"list":"cards";
-   content.innerHTML=`<div class="form-modal" style="margin-top:20px"><form id="settingsForm"><label for="whatsappNumber">Número do WhatsApp</label><input id="whatsappNumber" value="${escapeHtml(whatsapp)}" placeholder="5511999999999"><label for="defaultMenuView">Modo padrão do cardápio</label><select id="defaultMenuView"><option value="list" ${defaultMenuView==="list"?"selected":""}>Tradicional (Lista)</option><option value="cards" ${defaultMenuView==="cards"?"selected":""}>Digital (Cards)</option></select><small>Define a exibição inicial para clientes sem preferência salva. Cada cliente pode alternar quando quiser.</small><div class="form-actions"><button class="save" type="submit">Salvar</button></div></form></div>`;
+   content.innerHTML=`<div class="form-modal" style="margin-top:20px"><form id="settingsForm"><label for="whatsappNumber">Número do WhatsApp</label><input id="whatsappNumber" value="${escapeHtml(whatsapp)}" placeholder="País + DDD + número (somente dígitos)"><label for="defaultMenuView">Modo padrão do catálogo</label><select id="defaultMenuView"><option value="list" ${defaultMenuView==="list"?"selected":""}>Lista</option><option value="cards" ${defaultMenuView==="cards"?"selected":""}>Cards</option></select><small>Define a exibição inicial para clientes sem preferência salva. Cada cliente pode alternar quando quiser.</small><div class="form-actions"><button class="save" type="submit">Salvar</button></div></form></div>`;
   document.querySelector("#settingsForm").onsubmit=async e=>{e.preventDefault();await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({whatsappNumber:document.querySelector("#whatsappNumber").value,defaultMenuView:document.querySelector("#defaultMenuView").value})});alert("Configuração salva")};
  }
  if(tab==="backup"){
   content.innerHTML=`<div class="toolbar"><button id="exportData">Exportar dados JSON</button><input id="importFile" type="file" accept=".json"><button id="importData">Importar JSON</button></div>`;
-  document.querySelector("#exportData").onclick=async()=>{const data=await api("/api/admin/export");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="menck-backup.json";a.click();URL.revokeObjectURL(a.href)};
+  document.querySelector("#exportData").onclick=async()=>{const data=await api("/api/admin/export");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="store-backup.json";a.click();URL.revokeObjectURL(a.href)};
   document.querySelector("#importData").onclick=async()=>{const file=document.querySelector("#importFile").files[0];if(!file)return alert("Selecione um arquivo");const data=JSON.parse(await file.text());await api("/api/admin/import",{method:"POST",body:JSON.stringify(data)});alert("Importação concluída")};
  }
  }catch(error){
@@ -113,7 +119,7 @@ async function loadTab(){
 function metric(label,value){return `<article class="metric-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`}
 function renderStatusCounts(counts,total){const entries=Object.entries(statusNames).map(([key,label])=>({label,count:counts[key]||0})).filter(item=>item.count>0);return entries.length?`<div class="status-list">${entries.map(item=>`<div class="status-line"><span>${escapeHtml(item.label)}</span><div class="status-track"><i style="width:${Math.max(3,item.count/Math.max(1,total)*100)}%"></i></div><strong>${item.count}</strong></div>`).join("")}</div>`:'<p class="empty-state">Ainda não há pedidos registrados.</p>'}
 function renderSales(days){const max=Math.max(1,...days.map(day=>day.totalCents));const bars=days.length?`<div class="sales-chart">${days.map(day=>`<div class="sales-row"><span>${escapeHtml(day.date)}</span><div class="sales-track"><i style="width:${Math.max(2,day.totalCents/max*100)}%"></i></div><strong>${money(day.totalCents)}</strong></div>`).join("")}</div>`:"<p>Sem vendas pagas no período.</p>";return `${bars}<div class="table-wrap"><table><thead><tr><th>Data do pagamento</th><th>Total pago</th></tr></thead><tbody>${days.map(d=>`<tr><td>${escapeHtml(d.date)}</td><td>${money(d.totalCents)}</td></tr>`).join("")||"<tr><td colspan='2'>Sem vendas pagas no período.</td></tr>"}</tbody></table></div>`}
-function datesForPeriod(period){const to=new Date(),from=new Date();if(period==="today"){from.setHours(0,0,0,0)}else if(period==="7"){from.setDate(from.getDate()-6)}else if(period==="30"){from.setDate(from.getDate()-29)}else if(period==="this-month"){from.setDate(1)}else if(period==="last-month"){from.setMonth(from.getMonth()-1,1);to.setDate(0)}return {from:dateInput(from),to:dateInput(to)}}
+function datesForPeriod(period){const today=storeDate(new Date());let from=today,to=today;if(period==="7")from=shiftDate(today,-6);else if(period==="30")from=shiftDate(today,-29);else if(period==="this-month")from=`${today.slice(0,7)}-01`;else if(period==="last-month"){to=shiftDate(`${today.slice(0,7)}-01`,-1);from=`${to.slice(0,7)}-01`}return {from,to}}
 async function renderReports(content){
  const initial=datesForPeriod("30");
  content.innerHTML=`<div class="toolbar report-filters"><select id="reportPeriod"><option value="today">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="this-month">Este mês</option><option value="last-month">Mês anterior</option><option value="custom">Personalizado</option></select><input id="reportFrom" type="date" value="${initial.from}"><input id="reportTo" type="date" value="${initial.to}"><button id="loadReport">Aplicar</button><button id="exportReport">Exportar CSV</button></div><div id="reportResults"></div>`;
@@ -121,14 +127,14 @@ async function renderReports(content){
  const refresh=async()=>{const from=document.querySelector("#reportFrom").value,to=document.querySelector("#reportTo").value;const report=await api(`/api/admin/reports?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);document.querySelector("#reportResults").innerHTML=`<div class="metrics">${metric("Pedidos recebidos",report.totalOrders)}${metric("Aguardando pagamento",report.statusCounts.aguardando_pagamento||0)}${metric("Pedidos pagos",report.paidOrdersCount)}${metric("Concluídos",report.statusCounts.concluido||0)}${metric("Cancelados",report.statusCounts.cancelado||0)}${metric("Não concretizados",report.statusCounts.nao_concretizado||0)}${metric("Vendas pagas",money(report.paidRevenueCents))}${metric("Média por pedido pago",money(report.averagePaidOrderCents))}</div><h2>Vendas por dia</h2>${renderSales(report.salesByDay)}<h2>Motivos de encerramento</h2><ul>${report.cancelReasons.map(r=>`<li>${escapeHtml(r.reason)}: ${r.count}</li>`).join("")||"<li>Sem encerramentos.</li>"}</ul><h2>Produtos mais vendidos (pedidos pagos)</h2><ol>${report.bestSellers.map(p=>`<li>${escapeHtml(p.productName)}: ${p.quantity}</li>`).join("")||"<li>Sem itens pagos.</li>"}</ol>`;document.querySelector("#exportReport").onclick=()=>downloadCsv(report)};
  document.querySelector("#loadReport").onclick=refresh;await refresh();
 }
-function downloadCsv(report){const rows=[["Indicador","Valor"],["Pedidos recebidos",report.totalOrders],["Vendas pagas (centavos)",report.paidRevenueCents],["Média paga (centavos)",report.averagePaidOrderCents],...Object.entries(report.statusCounts).map(([status,count])=>[status,count])];const csv=rows.map(row=>row.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\r\n");const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));link.download="relatorio-menck.csv";link.click();URL.revokeObjectURL(link.href)}
+function downloadCsv(report){const rows=[["Indicador","Valor"],["Pedidos recebidos",report.totalOrders],["Vendas pagas (centavos)",report.paidRevenueCents],["Média paga (centavos)",report.averagePaidOrderCents],...Object.entries(report.statusCounts).map(([status,count])=>[status,count])];const csv=rows.map(row=>row.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\r\n");const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));link.download="report.csv";link.click();URL.revokeObjectURL(link.href)}
 async function renderAccount(content){
  currentUser=await api("/api/auth/me");
- content.innerHTML=`<div class="form-modal account-form"><p>Usuário administrativo: <strong>${escapeHtml(currentUser.username)}</strong></p><p>Esta conta é gerenciada pelas variáveis <code>ADMIN_INITIAL_USERNAME</code> e <code>ADMIN_INITIAL_PASSWORD</code> do arquivo de ambiente.</p><p>Para alterar o acesso, atualize o arquivo de ambiente e reinicie o servidor.</p></div>`;
+ content.innerHTML=`<div class="form-modal account-form"><p>Usuário administrativo: <strong>${escapeHtml(currentUser.username)}</strong></p><p>Esta conta é gerenciada pelas configurações administrativas do ambiente.</p><p>Para alterar o acesso, atualize as configurações e reinicie o servidor.</p></div>`;
 }
 async function renderOrders(content,closedOnly=false){
  content.innerHTML=`<div class="toolbar report-filters"><input id="orderSearch" placeholder="Código, cliente ou telefone"><select id="orderStatus"><option value="">Todos os status</option>${Object.entries(statusNames).map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select><input id="ordersFrom" type="date"><input id="ordersTo" type="date"><button id="searchOrders">Buscar</button></div><div id="ordersResults"></div>`;
- const refresh=async()=>{const params=new URLSearchParams();for(const [id,key] of [["orderSearch","search"],["orderStatus","status"],["ordersFrom","from"],["ordersTo","to"]]){const value=document.querySelector(`#${id}`).value;if(value)params.set(key,value)}if(closedOnly){params.set("closed","true");document.querySelector("#orderStatus").disabled=true}const orders=await api(`/api/admin/orders?${params}`);document.querySelector("#ordersResults").innerHTML=orders.length?`<div class="table-wrap"><table><thead><tr><th>Código / Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th><th>Ações / Histórico</th></tr></thead><tbody>${orders.map(order=>`<tr><td>${escapeHtml(order.orderCode)}<br>${new Date(order.createdAt).toLocaleString("pt-BR")}</td><td>${escapeHtml(order.customerName)}<br>${escapeHtml(order.customerPhone)}<br>${escapeHtml(order.note)}</td><td>${order.items.map(item=>`${item.quantity}x ${escapeHtml(item.productName)} ${escapeHtml(item.optionLabel)} (${money(item.lineTotalCents)})`).join("<br>")}</td><td>${money(order.totalCents)}</td><td>${escapeHtml(statusNames[order.status]||order.status)}</td><td>${orderActions(order)}<details><summary>Histórico</summary><ul>${order.history.map(h=>`<li>${new Date(h.createdAt).toLocaleString("pt-BR")} — ${escapeHtml(h.description)} ${h.reason?`(${escapeHtml(h.reason)})`:""}</li>`).join("")}</ul></details></td></tr>`).join("")}</tbody></table></div>`:"<p>Nenhum pedido encontrado.</p>";
+ const refresh=async()=>{const params=new URLSearchParams();for(const [id,key] of [["orderSearch","search"],["orderStatus","status"],["ordersFrom","from"],["ordersTo","to"]]){const value=document.querySelector(`#${id}`).value;if(value)params.set(key,value)}if(closedOnly){params.set("closed","true");document.querySelector("#orderStatus").disabled=true}const orders=await api(`/api/admin/orders?${params}`);document.querySelector("#ordersResults").innerHTML=orders.length?`<div class="table-wrap"><table><thead><tr><th>Código / Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th><th>Ações / Histórico</th></tr></thead><tbody>${orders.map(order=>`<tr><td>${escapeHtml(order.orderCode)}<br>${new Date(order.createdAt).toLocaleString(storeLocale,{timeZone:storeTimeZone})}</td><td>${escapeHtml(order.customerName)}<br>${escapeHtml(order.customerPhone)}<br>${escapeHtml(order.note)}</td><td>${order.items.map(item=>`${item.quantity}x ${escapeHtml(item.productName)} ${escapeHtml(item.optionLabel)} (${money(item.lineTotalCents)})`).join("<br>")}</td><td>${money(order.totalCents)}</td><td>${escapeHtml(statusNames[order.status]||order.status)}</td><td>${orderActions(order)}<details><summary>Histórico</summary><ul>${order.history.map(h=>`<li>${new Date(h.createdAt).toLocaleString(storeLocale,{timeZone:storeTimeZone})} — ${escapeHtml(h.description)} ${h.reason?`(${escapeHtml(h.reason)})`:""}</li>`).join("")}</ul></details></td></tr>`).join("")}</tbody></table></div>`:"<p>Nenhum pedido encontrado.</p>";
   document.querySelectorAll("[data-order-action]").forEach(button=>button.onclick=async()=>{const status=button.dataset.orderAction;const reason=["cancelado","nao_concretizado","outro"].includes(status)?prompt("Informe o motivo do encerramento:"): "";if(["cancelado","nao_concretizado","outro"].includes(status)&&!reason)return;try{await api(`/api/admin/orders/${button.dataset.orderId}/status`,{method:"PATCH",body:JSON.stringify({status,reason})});await refresh()}catch(err){alert(err.message)}});
  };
  document.querySelector("#searchOrders").onclick=refresh;await refresh();
@@ -146,4 +152,4 @@ document.querySelector("#productForm").addEventListener("submit",async e=>{
   document.querySelector("#productModal").classList.remove("open");loadTab();
  }catch(err){alert(err.message)}
 });
-checkAuth();
+storeProfileReady.then(checkAuth);

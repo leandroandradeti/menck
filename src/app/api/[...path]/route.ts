@@ -40,6 +40,7 @@ const loginAttempts = new Map<string, { failures: number; windowStartedAt: numbe
 const loginBlockMs = 15 * 60 * 1000;
 const maxImageBytes = 5 * 1024 * 1024;
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const sessionCookieName = "store_session";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -48,7 +49,7 @@ function json(data: unknown, status = 200) {
 }
 
 function currentUser(request: NextRequest) {
-  const id = readSessionToken(request.cookies.get("menck_session")?.value);
+  const id = readSessionToken(request.cookies.get(sessionCookieName)?.value);
   if (id === null) return null;
   const user = getUserById(id);
   return user?.active && user.permissionType === "admin" ? user : null;
@@ -61,7 +62,7 @@ function requireUser(request: NextRequest) {
 }
 
 function setSession(response: NextResponse, userId: number, request: NextRequest) {
-  response.cookies.set("menck_session", createSessionToken(userId), {
+  response.cookies.set(sessionCookieName, createSessionToken(userId), {
     httpOnly: true,
     sameSite: "lax",
     secure: request.nextUrl.protocol === "https:",
@@ -122,7 +123,7 @@ async function dispatch(method: string, request: NextRequest, segments: string[]
     if (method === "POST" && route === "api/auth/login") return handleLogin(request);
     if (method === "POST" && route === "api/auth/logout") {
       const response = json({ ok: true });
-      response.cookies.delete("menck_session");
+      response.cookies.delete(sessionCookieName);
       return response;
     }
     if (method === "GET" && route === "api/auth/me") {
@@ -236,7 +237,7 @@ async function dispatch(method: string, request: NextRequest, segments: string[]
     if (method === "POST" && imageUploadMatch) {
       const auth = requireUser(request);
       if (auth.response) return auth.response;
-      if (process.env.VERCEL) throw new ExternalPersistenceRequiredError();
+      if (process.env.JSON_PERSISTENCE_READ_ONLY === "true") throw new ExternalPersistenceRequiredError();
       const form = await request.formData();
       const file = form.get("image");
       if (!file || typeof file === "string") return json({ error: "Imagem não enviada" }, 400);

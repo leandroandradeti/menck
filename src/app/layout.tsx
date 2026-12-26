@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Script from "next/script";
+import { getStoreProfile } from "../services/settings.service";
 
-export const metadata: Metadata = {
-  title: "MENCK",
-  description: "Cardápio e gestão da MENCK",
-};
+export function generateMetadata(): Metadata {
+  const store = getStoreProfile();
+  return { title: store.name, description: store.description };
+}
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const store = getStoreProfile();
   return (
-    <html lang="pt-BR">
+    <html lang={store.locale}>
       <body>
         <Script src="/theme.js" strategy="beforeInteractive" />
         {children}

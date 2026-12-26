@@ -92,6 +92,25 @@ export interface Setting {
   updatedAt: string;
 }
 
+export interface StoreProfile {
+  name: string;
+  tagline: string;
+  description: string;
+  locale: string;
+  currency: string;
+  timeZone: string;
+  logoPath: string;
+  primaryColor: string;
+  primaryDarkColor: string;
+  contact: {
+    phone: string;
+    email: string;
+    address: string;
+    websiteUrl: string;
+    socialUrl: string;
+  };
+}
+
 export interface User {
   id: number;
   username: string;

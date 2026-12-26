@@ -7,7 +7,7 @@ import { NextRequest, type NextResponse } from "next/server";
 import { createSessionToken } from "../src/auth/session";
 
 const originalCwd = process.cwd();
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "menck-json-tests-"));
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "storefront-json-tests-"));
 let routeModule: typeof import("../src/app/api/[...path]/route");
 
 before(async () => {
@@ -17,10 +17,14 @@ before(async () => {
   }
   process.chdir(tempRoot);
   Object.assign(process.env, {
-    ADMIN_INITIAL_NAME: "Administradora de Teste",
+    ADMIN_INITIAL_NAME: "Administrador de Teste",
     ADMIN_INITIAL_USERNAME: "admin",
     ADMIN_INITIAL_PASSWORD: "admin",
     SESSION_SECRET: "integration-test-session-secret-32-characters",
+    STORE_NAME: "Sua loja",
+    STORE_LOCALE: "pt-BR",
+    STORE_CURRENCY: "BRL",
+    STORE_TIME_ZONE: "UTC",
     NODE_ENV: "test",
   });
   routeModule = await import("../src/app/api/[...path]/route");
@@ -38,7 +42,7 @@ after(() => {
 async function call(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", route: string, body?: unknown, cookie?: string, origin = "http://localhost"): Promise<NextResponse> {
   const headers = new Headers();
   if (body !== undefined) headers.set("content-type", "application/json");
-  if (cookie) headers.set("cookie", `menck_session=${cookie}`);
+  if (cookie) headers.set("cookie", `store_session=${cookie}`);
   const request = new NextRequest(`${origin}/${route}`, {
     method,
     headers,
@@ -53,16 +57,75 @@ async function call(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", route: 
 }
 
 function sessionCookie(response: NextResponse) {
-  return response.cookies.get("menck_session")?.value;
+  return response.cookies.get("store_session")?.value;
 }
 
-test("public catalog is loaded from JSON", async () => {
+test("generic store profile and empty catalog are loaded from configuration", async () => {
   const response = await call("GET", "api/catalog");
   assert.equal(response.status, 200);
-  const data = await response.json() as { categories: unknown[]; products: unknown[]; defaultMenuView: string };
-  assert.equal(data.categories.length, 5);
-  assert.equal(data.products.length, 47);
+  const data = await response.json() as {
+    categories: unknown[];
+    products: unknown[];
+    defaultMenuView: string;
+    storeProfile: { name: string; locale: string; currency: string; timeZone: string };
+  };
+  assert.equal(data.categories.length, 0);
+  assert.equal(data.products.length, 0);
   assert.equal(data.defaultMenuView, "cards");
+  assert.deepEqual(
+    { name: data.storeProfile.name, locale: data.storeProfile.locale, currency: data.storeProfile.currency, timeZone: data.storeProfile.timeZone },
+    { name: "Sua loja", locale: "pt-BR", currency: "BRL", timeZone: "UTC" },
+  );
+});
+
+test("store environment values override the generic profile", async () => {
+  const keys = [
+    "STORE_NAME",
+    "STORE_LOCALE",
+    "STORE_CURRENCY",
+    "STORE_TIME_ZONE",
+    "STORE_PRIMARY_COLOR",
+    "STORE_WHATSAPP_NUMBER",
+  ];
+  const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    STORE_NAME: "Example Store",
+    STORE_LOCALE: "en-US",
+    STORE_CURRENCY: "USD",
+    STORE_TIME_ZONE: "America/New_York",
+    STORE_PRIMARY_COLOR: "#123abc",
+    STORE_WHATSAPP_NUMBER: "12345678",
+  });
+  try {
+    const response = await call("GET", "api/catalog");
+    const data = await response.json() as {
+      whatsappNumber: string;
+      storeProfile: { name: string; locale: string; currency: string; timeZone: string; primaryColor: string };
+    };
+    assert.equal(response.status, 200);
+    assert.equal(data.whatsappNumber, "12345678");
+    assert.deepEqual(
+      {
+        name: data.storeProfile.name,
+        locale: data.storeProfile.locale,
+        currency: data.storeProfile.currency,
+        timeZone: data.storeProfile.timeZone,
+        primaryColor: data.storeProfile.primaryColor,
+      },
+      {
+        name: "Example Store",
+        locale: "en-US",
+        currency: "USD",
+        timeZone: "America/New_York",
+        primaryColor: "#123abc",
+      },
+    );
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test("environment admin logs in directly without first-access setup or persisted users", async () => {
@@ -113,6 +176,43 @@ test("production session signing fails closed without a strong secret", () => {
 });
 
 test("orders are idempotent and status/report rules work", async () => {
+  const now = new Date().toISOString();
+  fs.writeFileSync(path.join(tempRoot, "src", "data", "catalog.json"), JSON.stringify({
+    categories: [{
+      id: 1,
+      slug: "sample-products",
+      name: "Sample products",
+      description: "",
+      imagePath: "",
+      sortOrder: 0,
+      displayOrder: 0,
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    }],
+    products: [{
+      id: 1,
+      externalId: "sample-1",
+      name: "Sample item",
+      description: "",
+      price: 10,
+      priceCents: 1000,
+      unitLabel: "each",
+      type: "simple",
+      badge: "",
+      badgeType: "",
+      active: true,
+      featured: false,
+      displayOrder: 0,
+      createdAt: now,
+      updatedAt: now,
+      categoryId: 1,
+      images: [],
+      options: [],
+      addons: [],
+      optionGroups: [],
+    }],
+  }));
   const catalog = await call("GET", "api/catalog");
   const data = await catalog.json() as { products: Array<{ id: number; options: Array<{ id: number }> }> };
   const product = data.products[0];
@@ -144,15 +244,19 @@ test("orders are idempotent and status/report rules work", async () => {
   assert.equal((await report.json()).paidOrdersCount, 1);
 });
 
-test("Vercel writes fail explicitly instead of pretending to persist", async () => {
-  process.env.VERCEL = "1";
-  const response = await call("POST", "api/orders", {
-    checkoutToken: "22222222-2222-4222-8222-222222222222",
-    customerName: "Cliente Vercel",
-    customerPhone: "11999999999",
-    items: [{ productId: 1, quantity: 1 }],
-  });
-  assert.equal(response.status, 503);
-  assert.match((await response.json()).error, /armazenamento externo/i);
-  delete process.env.VERCEL;
+test("read-only persistence rejects writes with an explicit error", async () => {
+  const originalReadOnly = process.env.JSON_PERSISTENCE_READ_ONLY;
+  process.env.JSON_PERSISTENCE_READ_ONLY = "true";
+  try {
+    const login = await call("POST", "api/auth/login", { username: "admin", password: "admin" });
+    const response = await call("PUT", "api/admin/settings", {
+      whatsappNumber: "12345678",
+      defaultMenuView: "cards",
+    }, sessionCookie(login));
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /gravação de dados está desativada/i);
+  } finally {
+    if (originalReadOnly === undefined) delete process.env.JSON_PERSISTENCE_READ_ONLY;
+    else process.env.JSON_PERSISTENCE_READ_ONLY = originalReadOnly;
+  }
 });

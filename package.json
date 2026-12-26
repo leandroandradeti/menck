@@ -1,5 +1,5 @@
 {
-  "name": "menck",
+  "name": "storefront-platform",
   "version": "1.0.0",
   "description": "",
   "scripts": {
@@ -9,16 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/workflows.test.ts"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/leandroandradeti/menck.git"
-  },
   "keywords": [],
   "type": "module",
-  "bugs": {
-    "url": "https://github.com/leandroandradeti/menck/issues"
-  },
-  "homepage": "https://github.com/leandroandradeti/menck#readme",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "next": "^16.5.3",

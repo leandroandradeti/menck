@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const sessionDurationMs = 15 * 60 * 1000;
-const developmentSecret = "menck-development-secret";
+const developmentSecret = "storefront-development-secret";
 
 function secret() {
   const configuredSecret = process.env.SESSION_SECRET?.trim();

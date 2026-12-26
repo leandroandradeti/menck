@@ -1,4 +1,5 @@
-const format = value => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
+let storeLocale="pt-BR",storeCurrency="BRL";
+const format = value => new Intl.NumberFormat(storeLocale,{style:"currency",currency:storeCurrency}).format(value);
 const escapeHtml = value => String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 let state={categories:[],products:[],whatsappNumber:"",category:"todos",search:"",view:"cards",selectedOptions:{},cart:[],dialogProduct:null,dialogOption:null,qty:1,checkoutToken:null};
 
@@ -7,9 +8,12 @@ async function loadCatalog(){
   if(!response.ok)throw new Error("Não foi possível carregar o cardápio");
   const data=await response.json();
   state.categories=data.categories;state.products=data.products;state.whatsappNumber=data.whatsappNumber;
-  const savedView=localStorage.getItem("menck_menu_view");
+  const storeProfile=window.applyStoreProfile(data.storeProfile);
+  storeLocale=storeProfile.locale;storeCurrency=storeProfile.currency;
+  renderCart();
+  const savedView=localStorage.getItem("storefront_menu_view");
   state.view=savedView==="list"||savedView==="cards"?savedView:data.defaultMenuView==="list"?"list":"cards";
-  const featured=state.products.find(product=>product.category?.slug==="hot-rolls"&&mainImage(product))||state.products.find(product=>mainImage(product));
+  const featured=state.products.find(product=>mainImage(product));
   if(featured){
     const heroImage=document.querySelector("#heroImage");
     heroImage.src=mainImage(featured);heroImage.alt=featured.name;heroImage.hidden=false;
@@ -37,12 +41,12 @@ function setMenuView(view,persist=true){
   state.view=view==="list"?"list":"cards";
   document.querySelector("#productsGrid").dataset.view=state.view;
   document.querySelectorAll("[data-menu-view]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.menuView===state.view)));
-  if(persist)localStorage.setItem("menck_menu_view",state.view);
+  if(persist)localStorage.setItem("storefront_menu_view",state.view);
 }
 function renderProduct(p){
   const image=mainImage(p),unavailable=p.active===false,selectedOption=state.selectedOptions[p.id]??0,badge=p.featured?"Destaque":"";
   return `<article class="product-card${image?"":" without-image"}">
-    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" width="1600" height="1000" loading="lazy" decoding="async" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`:`<span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`}</div>
+    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" width="1600" height="1000" loading="lazy" decoding="async" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"P")}</span>`:`<span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"P")}</span>`}</div>
     <div class="product-body">
       <div class="product-main">
         <div class="product-title"><h3>${escapeHtml(p.name)}</h3>${badge?`<span class="featured-badge">${badge}</span>`:""}${unavailable?'<span class="availability-badge">Indisponível</span>':""}</div>
@@ -64,9 +68,9 @@ function renderProducts(){
     ?state.categories.map(category=>({category,products:items.filter(product=>product.categoryId===category.id)})).filter(group=>group.products.length)
     :[{category:state.categories.find(category=>category.slug===state.category),products:items}];
   grid.innerHTML=items.length?groups.map(group=>`<section class="product-category" aria-labelledby="category-title-${escapeHtml(group.category?.id)}">
-    <h3 id="category-title-${escapeHtml(group.category?.id)}">${escapeHtml(group.category?.name||"Cardápio")}</h3>
+    <h3 id="category-title-${escapeHtml(group.category?.id)}">${escapeHtml(group.category?.name||"Catálogo")}</h3>
     <div class="product-list ${state.view==="list"?"menu-list":"card-grid"}">${group.products.map(renderProduct).join("")}</div>
-  </section>`).join(""):'<p class="no-products">Não encontramos produtos com esse filtro. Tente outra busca ou categoria.</p>';
+  </section>`).join(""):`<p class="no-products">${state.products.length?"Não encontramos produtos com esse filtro. Tente outra busca ou categoria.":"O catálogo ainda não tem produtos. Consulte o painel administrativo para cadastrar itens."}</p>`;
 }
 document.querySelector("#menuViewToggle").addEventListener("click",e=>{
   const button=e.target.closest("[data-menu-view]");if(!button||button.dataset.menuView===state.view)return;
@@ -116,8 +120,8 @@ document.querySelector("#dialogAdd").onclick=()=>{
   saveCart();document.querySelector("#productDialog").close();
   const cartButton=document.querySelector("#cartButton");cartButton.classList.add("added");setTimeout(()=>cartButton.classList.remove("added"),700);
 };
-function saveCart(){state.checkoutToken=null;localStorage.setItem("menck_cart",JSON.stringify(state.cart));renderCart()}
-try{state.cart=JSON.parse(localStorage.getItem("menck_cart")||"[]")}catch{state.cart=[]}
+function saveCart(){state.checkoutToken=null;localStorage.setItem("storefront_cart",JSON.stringify(state.cart));renderCart()}
+try{state.cart=JSON.parse(localStorage.getItem("storefront_cart")||"[]")}catch{state.cart=[]}
 function renderCart(){
   const count=state.cart.reduce((n,i)=>n+i.quantity,0),total=state.cart.reduce((n,i)=>n+i.price*i.quantity,0);
   document.querySelector("#cartCount").textContent=count;document.querySelector("#cartTotal").textContent=format(total);document.querySelector("#drawerSummary").textContent=`${count} ${count===1?"item":"itens"}`;
@@ -143,6 +147,8 @@ document.querySelector("#checkout").onclick=async()=>{
   const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError"),button=document.querySelector("#checkout");
   error.textContent="";
   if(!name.reportValidity()||!phone.reportValidity())return;
+  const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
+  if(!whatsappNumber){error.textContent="Configure o contato da loja antes de receber pedidos.";return}
   if(state.cart.some(item=>!item.productId)){error.textContent="Remova os itens antigos da sacola e adicione-os novamente.";return}
   button.disabled=true;button.textContent="Registrando pedido...";
   try{
@@ -154,12 +160,12 @@ document.querySelector("#checkout").onclick=async()=>{
     const order=await response.json();if(!response.ok)throw new Error(order.error||"Não foi possível registrar o pedido");
     const total=format(order.totalCents/100);
     const lines=[`Olá! Gostaria de confirmar o pedido ${order.orderCode}:`,...state.cart.map(i=>`• ${i.quantity}x ${i.name}${i.option?" ("+i.option+")":""} — ${format(i.price*i.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(document.querySelector("#orderNote").value?[`Observações: ${document.querySelector("#orderNote").value}`]:[]),"",`Total: ${total}`,"Status: aguardando confirmação do pagamento."];
-    location.assign(`https://wa.me/${state.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`);
+    location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`);
   }catch(err){error.textContent=err.message;button.disabled=false;button.textContent="Finalizar pelo WhatsApp"}
 };
 loadCatalog().catch(()=>{
-  document.querySelector("#categorySummary").textContent="O cardápio não pôde ser carregado.";
+  document.querySelector("#categorySummary").textContent="O catálogo não pôde ser carregado.";
   document.querySelector("#productsGrid").innerHTML='<div class="no-products">Verifique sua conexão e tente novamente.<br><button class="primary" id="retryCatalog" type="button" style="margin-top:12px">Tentar novamente</button></div>';
-  document.querySelector("#retryCatalog").onclick=()=>loadCatalog().catch(()=>{document.querySelector("#categorySummary").textContent="Ainda não foi possível carregar o cardápio."});
+  document.querySelector("#retryCatalog").onclick=()=>loadCatalog().catch(()=>{document.querySelector("#categorySummary").textContent="Ainda não foi possível carregar o catálogo."});
 });
 renderCart();

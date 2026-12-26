@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Order, OrderStatus } from "../types/domain";
 import { jsonRepository } from "../repositories/json.repository";
 import { getPublicCatalog } from "./catalog.service";
+import { getStoreProfile } from "./settings.service";
 
 export const orderStatuses: OrderStatus[] = [
   "aguardando_pagamento",
@@ -22,13 +23,15 @@ function writeOrders(orders: Order[]): void {
   jsonRepository.write("orders.json", orders);
 }
 
-function startOfBusinessDay(date: string): number {
-  const [year, month, day] = date.split("-").map(Number);
-  return Date.UTC(year, month - 1, day, 3);
-}
-
-function endOfBusinessDay(date: string): number {
-  return startOfBusinessDay(date) + 24 * 60 * 60 * 1000 - 1;
+function businessDate(value: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(value));
+  const date = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${date.year}-${date.month}-${date.day}`;
 }
 
 export function createOrder(input: {
@@ -65,7 +68,7 @@ export function createOrder(input: {
   const now = new Date().toISOString();
   const order: Order = {
     id: Math.max(0, ...orders.map((item) => item.id)) + 1,
-    orderCode: `MCK-${now.slice(0, 10).replace(/-/g, "")}-${randomBytes(8).toString("hex").toUpperCase()}`,
+    orderCode: `ORD-${now.slice(0, 10).replace(/-/g, "")}-${randomBytes(8).toString("hex").toUpperCase()}`,
     checkoutToken: input.checkoutToken,
     customerName: input.customerName,
     customerPhone: input.customerPhone,
@@ -82,7 +85,7 @@ export function createOrder(input: {
       id: 1,
       fromStatus: "",
       toStatus: "aguardando_pagamento",
-      description: "Pedido recebido pelo cardápio e enviado para contato via WhatsApp.",
+      description: "Pedido recebido pelo catálogo para contato com a loja.",
       reason: "",
       createdAt: now,
       userId: null,
@@ -94,16 +97,15 @@ export function createOrder(input: {
 }
 
 export function getOrders(filters: { search?: string; status?: OrderStatus; from?: string; to?: string; closed?: boolean }) {
-  const from = filters.from ? startOfBusinessDay(filters.from) : undefined;
-  const to = filters.to ? endOfBusinessDay(filters.to) : undefined;
+  const timeZone = getStoreProfile().timeZone;
   const closedStatuses: OrderStatus[] = ["concluido", "entregue", "cancelado", "nao_concretizado", "outro"];
   return readOrders()
     .filter((order) => {
-      const createdAt = Date.parse(order.createdAt);
+      const createdAt = businessDate(order.createdAt, timeZone);
       if (filters.status && order.status !== filters.status) return false;
       if (filters.closed && !closedStatuses.includes(order.status)) return false;
-      if (from !== undefined && createdAt < from) return false;
-      if (to !== undefined && createdAt > to) return false;
+      if (filters.from && createdAt < filters.from) return false;
+      if (filters.to && createdAt > filters.to) return false;
       if (filters.search) {
         const search = filters.search.toLowerCase();
         return [order.orderCode, order.customerName, order.customerPhone].some((value) => value.toLowerCase().includes(search));
@@ -151,22 +153,21 @@ export function updateOrderStatus(id: number, status: OrderStatus, reason: strin
 }
 
 export function getReport(filters: { from?: string; to?: string }) {
-  const from = filters.from ? startOfBusinessDay(filters.from) : undefined;
-  const to = filters.to ? endOfBusinessDay(filters.to) : undefined;
+  const timeZone = getStoreProfile().timeZone;
   const orders = readOrders().filter((order) => {
-    const createdAt = Date.parse(order.createdAt);
-    return (from === undefined || createdAt >= from) && (to === undefined || createdAt <= to);
+    const createdAt = businessDate(order.createdAt, timeZone);
+    return (!filters.from || createdAt >= filters.from) && (!filters.to || createdAt <= filters.to);
   });
   const paidOrders = readOrders().filter((order) => {
     if (!order.paidAt || ["cancelado", "nao_concretizado"].includes(order.status)) return false;
-    const paidAt = Date.parse(order.paidAt);
-    return (from === undefined || paidAt >= from) && (to === undefined || paidAt <= to);
+    const paidAt = businessDate(order.paidAt, timeZone);
+    return (!filters.from || paidAt >= filters.from) && (!filters.to || paidAt <= filters.to);
   });
   const statusCounts = Object.fromEntries(orderStatuses.map((status) => [status, orders.filter((order) => order.status === status).length]))
   const salesByDay = new Map<string, number>();
   for (const order of paidOrders) {
     const day = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Sao_Paulo",
+      timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",

@@ -8,7 +8,7 @@ function environmentUser(): User | null {
     id: 0,
     username,
     password,
-    name: process.env.ADMIN_INITIAL_NAME?.trim() || "Administradora",
+    name: process.env.ADMIN_INITIAL_NAME?.trim() || "Administrador",
     permissionType: "admin",
     active: true,
   };

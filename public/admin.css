@@ -6,9 +6,9 @@
   --admin-text: #24252a;
   --admin-muted: #858790;
   --admin-line: #ececf0;
-  --admin-accent: #ed6b21;
-  --admin-accent-dark: #d85613;
-  --admin-accent-soft: #fff0e6;
+  --admin-accent: var(--brand-primary, #536f8d);
+  --admin-accent-dark: var(--brand-primary-dark, #3d5875);
+  --admin-accent-soft: #e8eff6;
   --admin-green: #1e9465;
   --admin-shadow: 0 12px 32px rgba(34, 30, 26, .07);
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -50,7 +50,7 @@ a { color: inherit; }
 .form-message { min-height: 17px; margin: 2px 0; color: #b54735; font-size: 12px; }
 .back-to-store { display: inline-block; margin-top: 26px; color: var(--admin-muted); font-size: 13px; text-decoration: none; }
 .back-to-store:hover { color: var(--admin-accent-dark); }
-.login-aside { position: relative; display: grid; min-height: 100vh; place-items: center; overflow: hidden; background: linear-gradient(145deg, #f8a449, #ec751f 65%, #e96419); color: white; }
+.login-aside { position: relative; display: grid; min-height: 100vh; place-items: center; overflow: hidden; background: linear-gradient(145deg, var(--admin-accent), var(--admin-accent-dark) 65%, #293b50); color: white; }
 .login-aside::before, .login-aside::after { position: absolute; width: 420px; height: 420px; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; content: ""; }
 .login-aside::before { top: -190px; right: -80px; box-shadow: 0 0 0 35px rgba(255,255,255,.05), 0 0 0 80px rgba(255,255,255,.04); }
 .login-aside::after { bottom: -240px; left: -130px; }
@@ -244,12 +244,10 @@ a { color: inherit; }
   --admin-text: #283548;
   --admin-muted: #657487;
   --admin-line: #d8e0e9;
-  --admin-accent: #536f8d;
-  --admin-accent-dark: #3d5875;
   --admin-accent-soft: #e8eff6;
   --admin-shadow: 0 12px 32px rgba(34, 48, 64, .08);
 }
-:root[data-theme="light"] .login-aside { background: linear-gradient(145deg, #7189a1, #536f8d 65%, #405d7b); }
+:root[data-theme="light"] .login-aside { background: linear-gradient(145deg, var(--admin-accent), var(--admin-accent-dark) 65%, #405d7b); }
 :root[data-theme="light"] .button-quiet:hover,
 :root[data-theme="light"] .nav-item:hover { background: #f1f4f8; }
 
@@ -261,8 +259,6 @@ a { color: inherit; }
   --admin-text: #e8edf3;
   --admin-muted: #a0adbb;
   --admin-line: #303d4b;
-  --admin-accent: #f28a36;
-  --admin-accent-dark: #ffad65;
   --admin-accent-soft: #3b2b1f;
   --admin-shadow: 0 12px 32px rgba(0, 0, 0, .28);
 }
@@ -327,6 +323,12 @@ a { color: inherit; }
 :root[data-theme="dark"] .modal-admin { background: rgba(0,0,0,.62); }
 :root[data-theme="dark"] .error-panel { border-color: #603d39; background: #332321; color: #ffc0b7; }
 :root[data-theme="dark"] .error-panel button { color: #ffad65; }
+:root[data-theme="dark"] .error-panel button { color: var(--admin-accent-dark); }
+.login-card input:focus, .account-setup input:focus, .form-modal input:focus, .form-modal select:focus, .form-modal textarea:focus, .report-filters input:focus, .report-filters select:focus, .toolbar input:focus, .toolbar select:focus { border-color: var(--admin-accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--admin-accent) 12%,transparent); }
+.profile-avatar { background: color-mix(in srgb,var(--admin-accent) 12%,white); color: var(--admin-accent-dark); }
+.login-aside { background: linear-gradient(145deg,var(--admin-accent),var(--admin-accent-dark) 65%,#293b50); }
+:root[data-theme="light"] .login-aside { background: linear-gradient(145deg,var(--admin-accent),var(--admin-accent-dark) 65%,#405d7b); }
+:root[data-theme="dark"] .profile-avatar { background: color-mix(in srgb,var(--admin-accent) 18%,#161f29); color: var(--admin-accent-dark); }
 :root[data-theme="dark"] .theme-select { color-scheme: dark; }
 
 @media (max-width: 600px) {

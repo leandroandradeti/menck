@@ -1,0 +1,18 @@
+{
+  "name": "Sua loja",
+  "tagline": "Catálogo e atendimento",
+  "description": "Explore os produtos e faça seu pedido.",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "timeZone": "UTC",
+  "logoPath": "",
+  "primaryColor": "#536f8d",
+  "primaryDarkColor": "#3d5875",
+  "contact": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "websiteUrl": "",
+    "socialUrl": ""
+  }
+}

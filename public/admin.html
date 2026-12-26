@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f8">
-  <title>MENCK — Painel Administrativo</title>
+  <title>Painel administrativo</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,9 +15,9 @@
 <body class="admin-page">
   <section id="loginView" class="login-wrap">
     <div class="login-card">
-      <a class="admin-brand" href="/" aria-label="Voltar à loja MENCK">
-        <span class="brand-mark">M</span>
-        <span><strong>MENCK</strong><small>Hot Roll &amp; Pastelaria</small></span>
+      <a class="admin-brand" href="/" aria-label="Voltar à loja">
+        <span class="brand-mark" data-store-mark>S</span>
+        <span><strong data-store-name>Sua loja</strong><small data-store-tagline>Catálogo e atendimento</small></span>
       </a>
       <div class="login-theme-control">
         <select class="theme-select" data-theme-select aria-label="Tema visual">
@@ -28,8 +28,8 @@
       </div>
       <div class="login-heading">
         <span class="eyebrow">ACESSO RESTRITO</span>
-        <h1>Bem-vinda de volta</h1>
-        <p>Entre para acompanhar sua loja e gerenciar os pedidos.</p>
+        <h1>Acesse a sua loja</h1>
+        <p>Entre para gerenciar produtos, pedidos e configurações.</p>
       </div>
       <form id="loginForm">
         <label for="username">Usuário</label>
@@ -45,7 +45,7 @@
       <span class="aside-orbit orbit-one"></span><span class="aside-orbit orbit-two"></span>
       <span class="aside-spark spark-one">✦</span><span class="aside-spark spark-two">✦</span>
       <div class="login-aside-copy">
-        <span class="eyebrow">MENCK · GESTÃO</span>
+        <span class="eyebrow"><span data-store-name>Sua loja</span> · GESTÃO</span>
         <h2>Sua loja,<br>em boas mãos.</h2>
         <p>Pedidos, cardápio e resultados organizados em um só lugar.</p>
         <span class="aside-food">✳</span>
@@ -57,8 +57,8 @@
     <div id="sidebarOverlay" class="sidebar-overlay"></div>
     <aside id="adminSidebar" class="admin-sidebar">
       <a class="sidebar-brand" href="/admin/dashboard">
-        <span class="brand-mark">M</span>
-        <span><strong>MENCK</strong><small>PAINEL DA LOJA</small></span>
+        <span class="brand-mark" data-store-mark>S</span>
+        <span><strong data-store-name>Sua loja</strong><small>PAINEL ADMINISTRATIVO</small></span>
       </a>
 
       <nav class="side-nav" aria-label="Navegação administrativa">
@@ -68,7 +68,7 @@
           <span>Dashboard</span>
         </button>
 
-        <span class="nav-caption">OPERAÇÃO DA LOJA</span>
+        <span class="nav-caption">OPERAÇÃO</span>
         <button type="button" class="nav-item" data-tab="orders" data-route="/admin/orders">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l1 16H4L5 4Z"/><path d="M9 8a3 3 0 0 0 6 0"/></svg>
           <span>Pedidos</span><span id="pendingBadge" class="nav-badge" hidden></span>
@@ -95,7 +95,7 @@
         <span class="nav-caption">CONFIGURAÇÕES</span>
         <button type="button" class="nav-item" data-tab="settings" data-route="/admin/settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.6 2.8-2.1-.4a8 8 0 0 1-1.6.9l-.8 2h-3.2l-.8-2a8 8 0 0 1-1.6-.9l-2.1.4-1.6-2.8 1.1-1.8a8 8 0 0 1 0-1.9l-1.1-1.8 1.6-2.8 2.1.4a8 8 0 0 1 1.6-.9l.8-2h3.2l.8 2a8 8 0 0 1 1.6.9l2.1-.4 1.6 2.8-1.1 1.8a8 8 0 0 1-.1 1.9Z" transform="translate(-1 -1) scale(.96)"/></svg>
-          <span>Loja e WhatsApp</span>
+          <span>Loja e contato</span>
         </button>
         <button type="button" class="nav-item" data-tab="account" data-route="/admin/account">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
@@ -113,8 +113,8 @@
           <span>Visualizar loja</span><span aria-hidden="true">↗</span>
         </a>
         <div class="sidebar-profile">
-          <span id="sidebarAvatar" class="profile-avatar">M</span>
-          <span class="profile-copy"><strong id="sidebarUserName">Administradora</strong><small id="sidebarUsername">@admin</small></span>
+          <span id="sidebarAvatar" class="profile-avatar">A</span>
+          <span class="profile-copy"><strong id="sidebarUserName">Administrador</strong><small id="sidebarUsername">@admin</small></span>
           <button id="logout" type="button" class="logout-button" aria-label="Sair do painel" title="Sair do painel">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
           </button>
@@ -129,7 +129,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <div class="topbar-heading">
-            <span class="eyebrow">MENCK · ADMINISTRAÇÃO</span>
+            <span class="eyebrow"><span data-store-name>Sua loja</span> · ADMINISTRAÇÃO</span>
             <h1 id="adminTitle">Dashboard</h1>
           </div>
         </div>
@@ -141,8 +141,8 @@
           </select>
           <a class="button button-quiet topbar-store-link" href="/">Ver loja <span aria-hidden="true">↗</span></a>
           <div class="topbar-user">
-            <span id="topbarAvatar" class="profile-avatar">M</span>
-            <span><strong id="topbarUserName">Administradora</strong><small>Proprietária</small></span>
+            <span id="topbarAvatar" class="profile-avatar">A</span>
+            <span><strong id="topbarUserName">Administrador</strong><small>Equipe administrativa</small></span>
           </div>
         </div>
       </header>

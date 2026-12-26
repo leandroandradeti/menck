@@ -4,7 +4,7 @@ import { staticData } from "../data/index";
 
 export class ExternalPersistenceRequiredError extends Error {
   constructor() {
-    super("Persistência permanente indisponível na Vercel. Configure um armazenamento externo aprovado.");
+    super("A gravação de dados está desativada. Configure um armazenamento persistente para habilitá-la.");
     this.name = "ExternalPersistenceRequiredError";
   }
 }
@@ -13,7 +13,7 @@ export class JsonRepository {
   constructor(private readonly dataDirectory = path.resolve(process.cwd(), "src", "data")) {}
 
   read<T>(fileName: string): T {
-    if (process.env.VERCEL) {
+    if (process.env.JSON_PERSISTENCE_READ_ONLY === "true") {
       return staticData[fileName as keyof typeof staticData] as T;
     }
     const filePath = path.join(this.dataDirectory, fileName);
@@ -21,7 +21,7 @@ export class JsonRepository {
   }
 
   write<T>(fileName: string, data: T): void {
-    if (process.env.VERCEL) throw new ExternalPersistenceRequiredError();
+    if (process.env.JSON_PERSISTENCE_READ_ONLY === "true") throw new ExternalPersistenceRequiredError();
 
     const filePath = path.join(this.dataDirectory, fileName);
     const temporaryPath = `${filePath}.${process.pid}.tmp`;

@@ -1,105 +1,53 @@
-# MENCK
+# Storefront Platform
 
-<div align="center">
-
-**Leandro Andrade**
-
-</div>
-
-![MENCK storefront preview](docs/portfolio-screenshot.png)
-
-MENCK is a web application for a public food catalog and an administrative dashboard. It supports product browsing, cart and checkout, order management, catalog administration, reports, and configurable customer contact.
-
-## Overview
-
-The project provides two main experiences:
-
-- **Public storefront:** catalog browsing, category and text filters, list or card view, cart, checkout, and customer contact.
-- **Administrative dashboard:** login, order status changes, reports, product and category management, settings, image upload, and catalog import/export.
+A configurable storefront and administrative dashboard for independent shops. It provides a public catalog, cart and checkout flow, order management, reports, and catalog administration.
 
 ## Features
 
-- Public catalog with category filters and text search.
-- Configurable list or card menu view.
-- Browser-persisted cart and theme preferences.
-- Idempotent checkout flow.
-- Order creation and customer contact handoff.
+- Product catalog with categories, search, options, and images.
+- Card and list layouts with light and dark themes.
+- Cart and WhatsApp checkout handoff.
 - Administrative authentication and session protection.
-- Order filtering, status history, and reports.
+- Order status history, search, and reports.
 - Product and category management.
-- Product options and image upload.
-- Catalog export and import.
-- Configurable customer contact and default menu view.
+- Catalog import and export.
+- Per-store branding, contact, currency, locale, and time-zone configuration.
 
-## General Architecture
-
-```mermaid
-flowchart TD
-    Browser[Browser]
-    Storefront[Public interface]
-    Dashboard[Administrative interface]
-    API[Application API]
-    Services[Application services]
-    Repository[Data repository]
-    Data[(JSON data)]
-    Assets[(Static images)]
-
-    Browser --> Storefront
-    Browser --> Dashboard
-    Browser --> Assets
-    Storefront --> API
-    Dashboard --> API
-    API --> Services
-    Services --> Repository
-    Repository --> Data
-```
-
-The application separates browser interfaces, API handling, business services, data access, and static assets. The current implementation uses versioned JSON files for catalog, settings, and order data.
-
-## Project Structure
+## Architecture
 
 ```text
-menck/
-├── public/       # Browser interfaces and static assets
-├── src/
-│   ├── app/      # Application pages and API
-│   ├── auth/     # Authentication and session handling
-│   ├── data/     # Versioned JSON data
-│   ├── repositories/
-│   ├── services/
-│   └── types/
-├── tests/        # Workflow tests
-├── docs/         # Project documentation
-├── package.json
-└── tsconfig.json
+Browser interfaces → API routes → services → JSON repository
+                                  ↘ store profile configuration
 ```
 
-## Getting Started
+The storefront, dashboard, API, business services, configuration, and data access are separated so store-specific presentation and catalog data can be changed without duplicating application logic.
 
-### Prerequisites
+## Configure a store
 
-- A supported JavaScript runtime.
-- A package manager compatible with the project manifest.
+Copy `.env.example` to `.env` for local development, then set the values for the store:
 
-### Install
+- `STORE_NAME`, `STORE_TAGLINE`, and `STORE_DESCRIPTION`
+- `STORE_LOGO_PATH`, `STORE_PRIMARY_COLOR`, and `STORE_PRIMARY_DARK_COLOR`
+- `STORE_PHONE`, `STORE_EMAIL`, `STORE_ADDRESS`, `STORE_WEBSITE_URL`, and `STORE_SOCIAL_URL`
+- `STORE_WHATSAPP_NUMBER` for the checkout contact
+- `STORE_LOCALE`, `STORE_CURRENCY`, and `STORE_TIME_ZONE`
+
+These environment values override the defaults in `src/data/store-profile.json`. Store products and categories are managed in `src/data/catalog.json` or through the administrative dashboard. Contact and menu preferences are in `src/data/settings.json`.
+
+Configure the administrative account and session signing key outside source control. Keep private values out of the catalog and public store profile.
+
+## Getting started
+
+Requirements: a supported JavaScript runtime and npm.
 
 ```bash
 npm install
-```
-
-### Configure
-
-Review `.env.example` and configure the required local values before starting the application. Keep sensitive configuration outside the repository.
-
-### Run
-
-```bash
 npm run dev
 ```
 
-The application is available locally at the address printed by the development server.
+Use the address printed by the development server. Add categories and products from the administrative dashboard.
 
-## Available Commands
+## Commands
 
 ```bash
 npm run dev
@@ -109,44 +57,12 @@ npm run build
 npm start
 ```
 
-## Data and Persistence
+## Data and persistence
 
-The project currently uses JSON files instead of a database:
+Catalog, settings, and order records use JSON files in `src/data`. Local writes use temporary files and atomic renames. Set `JSON_PERSISTENCE_READ_ONLY=true` when the deployment's filesystem must not be written; write operations then return an explicit error.
 
-- Catalog data contains categories, products, options, and images.
-- Settings data contains customer contact and menu preferences.
-- Order data contains orders and status history.
-- Local writes use temporary files and atomic rename operations.
-
-The JSON repository is suitable for local development and read-only use. A production environment that requires checkout, order management, catalog administration, or image uploads needs persistent external storage.
-
-Browser storage is used only for non-shared preferences and cart state. It is not used as shared persistence.
+The repository does not include a shared database adapter. Environments with ephemeral filesystems need a persistent storage adapter before enabling order creation, administration, or image uploads.
 
 ## Testing
 
-The test suite covers:
-
-- Public catalog loading.
-- Administrative authentication and session behavior.
-- Idempotent order creation.
-- Order status and report rules.
-- Explicit unavailable-persistence behavior.
-
-Run:
-
-```bash
-npm test
-```
-
-## Security
-
-- Administrative routes require an authenticated session.
-- Session values are signed and expire automatically.
-- Request payloads are validated.
-- Uploads are size-limited and restricted by image type.
-- Dynamic browser content is escaped before rendering.
-- Sensitive configuration must remain outside the repository.
-
-## Known Limitation
-
-JSON-file persistence is not a shared production database. Production checkout, order management, catalog administration, and image uploads require permanent external storage.
+The workflow tests cover catalog loading, store configuration, authentication, order creation and idempotency, status transitions, reports, and read-only persistence behavior.
