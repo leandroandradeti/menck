@@ -121,7 +121,10 @@
         <p id="checkoutError" role="alert"></p>
       </div>
       <div class="total"><span>Total do pedido</span><strong id="cartTotal">0</strong></div>
-      <button id="checkout" class="primary checkout-button" type="button" disabled>Continuar pelo WhatsApp <span aria-hidden="true">→</span></button>
+      <button id="checkout" class="primary checkout-button" type="button" disabled>
+        <span id="checkoutLabel" aria-live="polite">Continuar pelo WhatsApp</span>
+        <span id="checkoutIcon" class="checkout-icon" aria-hidden="true">→</span>
+      </button>
       <small class="checkout-note">As condições do pedido serão combinadas com a loja.</small>
     </div>
   </aside>

@@ -112,13 +112,51 @@ document.querySelector("#dialogOptions").addEventListener("click",e=>{
 document.querySelector("#closeDialog").onclick=()=>document.querySelector("#productDialog").close();
 document.querySelector("#minusQty").onclick=()=>{if(state.qty>1){state.qty--;document.querySelector("#dialogQty").textContent=state.qty}};
 document.querySelector("#plusQty").onclick=()=>{state.qty++;document.querySelector("#dialogQty").textContent=state.qty};
+let cartButtonAnimationTimeout;
+function animateCartAddition(sourceRect,imagePath){
+  const cartButton=document.querySelector("#cartButton");
+  const count=document.querySelector("#cartCount");
+  cartButton.classList.remove("added");
+  void cartButton.offsetWidth;
+  cartButton.classList.add("added");
+  window.clearTimeout(cartButtonAnimationTimeout);
+  cartButtonAnimationTimeout=window.setTimeout(()=>cartButton.classList.remove("added"),650);
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    count.classList.remove("bump");
+    void count.offsetWidth;
+    count.classList.add("bump");
+    const targetRect=cartButton.getBoundingClientRect();
+    const flyer=imagePath?document.createElement("img"):document.createElement("span");
+    const size=68;
+    flyer.className="cart-flight";
+    flyer.setAttribute("aria-hidden","true");
+    if(imagePath){flyer.alt="";flyer.src=imagePath}
+    else flyer.textContent="+";
+    flyer.style.left=`${sourceRect.left+sourceRect.width/2-size/2}px`;
+    flyer.style.top=`${sourceRect.top+sourceRect.height/2-size/2}px`;
+    document.body.append(flyer);
+    if(typeof flyer.animate==="function"){
+      const deltaX=targetRect.left+targetRect.width/2-(sourceRect.left+sourceRect.width/2);
+      const deltaY=targetRect.top+targetRect.height/2-(sourceRect.top+sourceRect.height/2);
+      const animation=flyer.animate(
+        [{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${deltaX}px,${deltaY}px) scale(.2)`,opacity:0}],
+        {duration:560,easing:"cubic-bezier(.2,.7,.25,1)",fill:"forwards"},
+      );
+      animation.onfinish=()=>flyer.remove();
+    }else flyer.remove();
+  }
+}
 document.querySelector("#dialogAdd").onclick=()=>{
   const p=state.dialogProduct;const option=state.dialogOption;const price=option?.price||p.price;const label=option?(option.fullLabel||option.label):p.unitLabel||"";
+  const dialogImage=document.querySelector("#dialogImage");
+  const source=(dialogImage.hidden||!dialogImage.getBoundingClientRect().width)?document.querySelector("#dialogAdd"):dialogImage;
+  const sourceRect=source.getBoundingClientRect();
+  const imagePath=mainImage(p);
   const key=`${p.id}-${label||"simple"}`;const found=state.cart.find(i=>i.key===key);
-  if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:mainImage(p)});
+  if(found)found.quantity+=state.qty;else state.cart.push({key,productId:p.id,optionId:option?.id||null,name:p.name,option:label,price,quantity:state.qty,image:imagePath});
   state.checkoutToken=null;
   saveCart();document.querySelector("#productDialog").close();
-  const cartButton=document.querySelector("#cartButton");cartButton.classList.add("added");setTimeout(()=>cartButton.classList.remove("added"),700);
+  animateCartAddition(sourceRect,imagePath);
 };
 function saveCart(){state.checkoutToken=null;localStorage.setItem("storefront_cart",JSON.stringify(state.cart));renderCart()}
 try{state.cart=JSON.parse(localStorage.getItem("storefront_cart")||"[]")}catch{state.cart=[]}
@@ -143,14 +181,35 @@ function checkoutToken(){
   const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
+function setCheckoutState(status){
+  const button=document.querySelector("#checkout");
+  const label=document.querySelector("#checkoutLabel");
+  const icon=document.querySelector("#checkoutIcon");
+  button.classList.remove("is-processing","is-success");
+  button.disabled=status!=="idle"||state.cart.length===0;
+  if(status==="processing"){
+    button.classList.add("is-processing");button.setAttribute("aria-busy","true");
+    label.textContent="Finalizando pedido...";icon.textContent="";
+  }else if(status==="success"){
+    button.classList.add("is-success");button.setAttribute("aria-busy","true");
+    label.textContent="Pedido pronto! Abrindo WhatsApp";icon.textContent="✓";
+  }else{
+    button.removeAttribute("aria-busy");
+    label.textContent="Continuar pelo WhatsApp";icon.textContent="→";
+  }
+}
+function waitForCheckoutAnimation(){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return Promise.resolve();
+  return new Promise(resolve=>window.setTimeout(resolve,650));
+}
 document.querySelector("#checkout").onclick=async()=>{
-  const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError"),button=document.querySelector("#checkout");
+  const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError");
   error.textContent="";
   if(!name.reportValidity()||!phone.reportValidity())return;
   const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
   if(!whatsappNumber){error.textContent="Configure o contato da loja antes de receber pedidos.";return}
   if(state.cart.some(item=>!item.productId)){error.textContent="Remova os itens antigos da sacola e adicione-os novamente.";return}
-  button.disabled=true;button.textContent="Registrando pedido...";
+  setCheckoutState("processing");
   try{
     state.checkoutToken ||= checkoutToken();
     const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
@@ -160,8 +219,11 @@ document.querySelector("#checkout").onclick=async()=>{
     const order=await response.json();if(!response.ok)throw new Error(order.error||"Não foi possível registrar o pedido");
     const total=format(order.totalCents/100);
     const lines=[`Olá! Gostaria de confirmar o pedido ${order.orderCode}:`,...state.cart.map(i=>`• ${i.quantity}x ${i.name}${i.option?" ("+i.option+")":""} — ${format(i.price*i.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(document.querySelector("#orderNote").value?[`Observações: ${document.querySelector("#orderNote").value}`]:[]),"",`Total: ${total}`,"Status: aguardando confirmação do pagamento."];
-    location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`);
-  }catch(err){error.textContent=err.message;button.disabled=false;button.textContent="Finalizar pelo WhatsApp"}
+    const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+    setCheckoutState("success");
+    await waitForCheckoutAnimation();
+    location.assign(whatsappUrl);
+  }catch(err){error.textContent=err.message;setCheckoutState("idle")}
 };
 loadCatalog().catch(()=>{
   document.querySelector("#categorySummary").textContent="O catálogo não pôde ser carregado.";
