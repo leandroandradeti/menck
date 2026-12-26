@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest, type NextResponse } from "next/server";
+import { createSessionToken } from "../src/auth/session";
 
 const originalCwd = process.cwd();
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "menck-json-tests-"));
@@ -93,6 +94,22 @@ test("environment admin logs in directly without first-access setup or persisted
   const accountUpdate = await call("PUT", "api/auth/account", undefined, cookie);
   assert.equal(firstAccess.status, 404);
   assert.equal(accountUpdate.status, 404);
+});
+
+test("production session signing fails closed without a strong secret", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalSecret = process.env.SESSION_SECRET;
+  process.env.NODE_ENV = "production";
+  try {
+    delete process.env.SESSION_SECRET;
+    assert.throws(() => createSessionToken(0), /SESSION_SECRET é obrigatório/);
+    process.env.SESSION_SECRET = "short";
+    assert.throws(() => createSessionToken(0), /pelo menos 32 caracteres/);
+  } finally {
+    process.env.NODE_ENV = originalNodeEnv;
+    if (originalSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = originalSecret;
+  }
 });
 
 test("orders are idempotent and status/report rules work", async () => {

@@ -1,4 +1,5 @@
 const format = value => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
+const escapeHtml = value => String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 let state={categories:[],products:[],whatsappNumber:"",category:"todos",search:"",view:"cards",selectedOptions:{},cart:[],dialogProduct:null,dialogOption:null,qty:1,checkoutToken:null};
 
 async function loadCatalog(){
@@ -29,7 +30,7 @@ async function loadCatalog(){
 function renderCategories(){
   const nav=document.querySelector("#categoryNav");
   nav.innerHTML=`<button class="${state.category==="todos"?"active":""}" data-category="todos">Todos</button>`+
-    state.categories.map(c=>`<button class="${state.category===c.slug?"active":""}" data-category="${c.slug}">${c.name}</button>`).join("");
+    state.categories.map(c=>`<button class="${state.category===c.slug?"active":""}" data-category="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</button>`).join("");
 }
 function mainImage(p){return p.images?.find(i=>i.isMain)?.path||p.images?.[0]?.path||""}
 function setMenuView(view,persist=true){
@@ -41,14 +42,14 @@ function setMenuView(view,persist=true){
 function renderProduct(p){
   const image=mainImage(p),unavailable=p.active===false,selectedOption=state.selectedOptions[p.id]??0,badge=p.featured?"Destaque":"";
   return `<article class="product-card${image?"":" without-image"}">
-    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${image}" alt="${p.name}" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${p.name.charAt(0)||"M"}</span>`:`<span aria-hidden="true">${p.name.charAt(0)||"M"}</span>`}</div>
+    <div class="product-image-wrap ${image?"has-image":"no-image"}">${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(p.name)}" onerror="this.closest('.product-card').classList.add('without-image');this.parentElement.classList.remove('has-image');this.parentElement.classList.add('no-image');this.remove()"><span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`:`<span aria-hidden="true">${escapeHtml(p.name.charAt(0)||"M")}</span>`}</div>
     <div class="product-body">
       <div class="product-main">
-        <div class="product-title"><h3>${p.name}</h3>${badge?`<span class="featured-badge">${badge}</span>`:""}${unavailable?'<span class="availability-badge">Indisponível</span>':""}</div>
-        <p>${p.description||""}</p>
-        ${p.options?.length?`<div class="option-row">${p.options.slice(0,4).map((o,i)=>`<button type="button" data-option="${i}" data-id="${p.id}" class="${i===selectedOption?"active":""}" ${unavailable?"disabled":""}>${o.label}</button>`).join("")}</div>`:""}
+        <div class="product-title"><h3>${escapeHtml(p.name)}</h3>${badge?`<span class="featured-badge">${badge}</span>`:""}${unavailable?'<span class="availability-badge">Indisponível</span>':""}</div>
+        <p>${escapeHtml(p.description||"")}</p>
+        ${p.options?.length?`<div class="option-row">${p.options.slice(0,4).map((o,i)=>`<button type="button" data-option="${i}" data-id="${escapeHtml(p.id)}" class="${i===selectedOption?"active":""}" ${unavailable?"disabled":""}>${escapeHtml(o.label)}</button>`).join("")}</div>`:""}
       </div>
-      <div class="product-foot"><span class="price" id="price-${p.id}">${format(p.options?.[selectedOption]?.price??p.options?.[0]?.price??p.price)}</span>${unavailable?'<button type="button" disabled>Indisponível</button>':`<button type="button" data-add="${p.id}">Adicionar</button>`}</div>
+      <div class="product-foot"><span class="price" id="price-${escapeHtml(p.id)}">${format(p.options?.[selectedOption]?.price??p.options?.[0]?.price??p.price)}</span>${unavailable?'<button type="button" disabled>Indisponível</button>':`<button type="button" data-add="${escapeHtml(p.id)}">Adicionar</button>`}</div>
     </div>
   </article>`;
 }
@@ -62,8 +63,8 @@ function renderProducts(){
   const groups=state.category==="todos"
     ?state.categories.map(category=>({category,products:items.filter(product=>product.categoryId===category.id)})).filter(group=>group.products.length)
     :[{category:state.categories.find(category=>category.slug===state.category),products:items}];
-  grid.innerHTML=items.length?groups.map(group=>`<section class="product-category" aria-labelledby="category-title-${group.category?.id}">
-    <h3 id="category-title-${group.category?.id}">${group.category?.name||"Cardápio"}</h3>
+  grid.innerHTML=items.length?groups.map(group=>`<section class="product-category" aria-labelledby="category-title-${escapeHtml(group.category?.id)}">
+    <h3 id="category-title-${escapeHtml(group.category?.id)}">${escapeHtml(group.category?.name||"Cardápio")}</h3>
     <div class="product-list ${state.view==="list"?"menu-list":"card-grid"}">${group.products.map(renderProduct).join("")}</div>
   </section>`).join(""):'<p class="no-products">Não encontramos produtos com esse filtro. Tente outra busca ou categoria.</p>';
 }
@@ -92,7 +93,7 @@ function openDialog(p,optionIndex=0){
   const image=document.querySelector("#dialogImage"),imagePath=mainImage(p);
   image.hidden=!imagePath;if(imagePath){image.src=imagePath;image.alt=p.name;image.onerror=()=>{image.hidden=true}}else image.removeAttribute("src");
   document.querySelector("#dialogTitle").textContent=p.name;document.querySelector("#dialogDescription").textContent=p.description;
-  document.querySelector("#dialogOptions").innerHTML=p.options?.length?p.options.map((o,i)=>`<button type="button" class="option-choice ${i===selectedIndex?"selected":""}" data-dialog-option="${i}">${o.fullLabel||o.label} — ${format(o.price)}</button>`).join(""):"";
+  document.querySelector("#dialogOptions").innerHTML=p.options?.length?p.options.map((o,i)=>`<button type="button" class="option-choice ${i===selectedIndex?"selected":""}" data-dialog-option="${i}">${escapeHtml(o.fullLabel||o.label)} — ${format(o.price)}</button>`).join(""):"";
   document.querySelector("#dialogQty").textContent="1";document.querySelector("#productDialog").showModal();
 }
 document.querySelector("#dialogOptions").addEventListener("click",e=>{
@@ -121,7 +122,7 @@ function renderCart(){
   const count=state.cart.reduce((n,i)=>n+i.quantity,0),total=state.cart.reduce((n,i)=>n+i.price*i.quantity,0);
   document.querySelector("#cartCount").textContent=count;document.querySelector("#cartTotal").textContent=format(total);document.querySelector("#drawerSummary").textContent=`${count} ${count===1?"item":"itens"}`;
   document.querySelector("#cartButton").setAttribute("aria-label",`Abrir sacola, ${count} ${count===1?"item":"itens"}`);
-  document.querySelector("#cartItems").innerHTML=state.cart.length?state.cart.map(i=>`<div class="cart-item"><div class="cart-controls"><button type="button" data-minus="${i.key}">−</button><button type="button" data-plus="${i.key}">+</button></div><strong>${i.name}</strong><span>${i.option?i.option+" · ":""}${format(i.price)} × ${i.quantity}</span></div>`).join(""):"<p>Sua sacola está vazia.</p>";
+  document.querySelector("#cartItems").innerHTML=state.cart.length?state.cart.map(i=>`<div class="cart-item"><div class="cart-controls"><button type="button" data-minus="${escapeHtml(i.key)}">−</button><button type="button" data-plus="${escapeHtml(i.key)}">+</button></div><strong>${escapeHtml(i.name)}</strong><span>${i.option?escapeHtml(i.option)+" · ":""}${format(i.price)} × ${i.quantity}</span></div>`).join(""):"<p>Sua sacola está vazia.</p>";
   document.querySelector("#checkout").disabled=!state.cart.length;
 }
 document.querySelector("#cartItems").addEventListener("click",e=>{

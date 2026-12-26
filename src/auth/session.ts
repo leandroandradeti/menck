@@ -1,9 +1,20 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const sessionDurationMs = 15 * 60 * 1000;
+const developmentSecret = "menck-development-secret";
 
 function secret() {
-  return process.env.SESSION_SECRET || "menck-development-secret";
+  const configuredSecret = process.env.SESSION_SECRET?.trim();
+  if (configuredSecret) {
+    if (configuredSecret.length < 32) {
+      throw new Error("SESSION_SECRET deve conter pelo menos 32 caracteres.");
+    }
+    return configuredSecret;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET é obrigatório em produção.");
+  }
+  return developmentSecret;
 }
 
 function sign(value: string) {

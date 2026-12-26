@@ -56,17 +56,17 @@ flowchart TD
     Services[TypeScript services]
     Repository[JsonRepository]
     JSON[(src/data JSON files)]
-    Uploads[(uploads directory)]
+    Uploads[(public/uploads static assets)]
 
     Browser --> Storefront
     Browser --> Dashboard
+    Browser --> Uploads
     Storefront --> React
     Dashboard --> React
     React --> API
     API --> Services
     Services --> Repository
     Repository --> JSON
-    API --> Uploads
 ```
 
 ### Responsibilities
@@ -79,7 +79,7 @@ flowchart TD
 - `src/data` contains versioned catalog, settings, order, and user JSON files.
 - `src/auth/session.ts` creates and validates signed session tokens.
 - `public` contains the browser-facing HTML, CSS, JavaScript, and theme behavior.
-- `src/app/uploads/[...path]/route.ts` serves files from the local `uploads` directory.
+- `public/uploads` contains product images served as static assets by Next.js.
 
 The repository writes to temporary files and renames them to the target JSON file. On Vercel, reads use the bundled static data and writes return `ExternalPersistenceRequiredError`.
 
@@ -94,12 +94,13 @@ menck/
 │   ├── admin.js
 │   ├── styles.css
 │   ├── admin.css
-│   └── theme.js
+│   ├── theme.js
+│   └── uploads/
+│       └── products/
 ├── src/
 │   ├── app/
 │   │   ├── api/[...path]/route.ts
 │   │   ├── admin/[[...section]]/page.tsx
-│   │   ├── uploads/[...path]/route.ts
 │   │   ├── page.tsx
 │   │   └── static-page.tsx
 │   ├── auth/session.ts
@@ -219,7 +220,7 @@ The catch-all route at `src/app/api/[...path]/route.ts` exposes the following en
 | `PUT` | `/api/admin/settings` | Admin | Update WhatsApp and default menu view |
 | `GET` | `/api/admin/export` | Admin | Export catalog and settings |
 | `POST` | `/api/admin/import` | Admin | Import categories and products |
-| `GET` | `/uploads/*` | No | Serve a local uploaded file |
+| `GET` | `/uploads/*` | No | Serve a static uploaded asset |
 
 Requests and responses use JSON except for image upload, which uses `multipart/form-data` with an `image` field. Zod validates request bodies and query parameters. Login attempts are limited to five failures per IP within a 15-minute window.
 

@@ -38,6 +38,8 @@ const orderStatusSchema = z.enum([
 
 const loginAttempts = new Map<string, { failures: number; windowStartedAt: number; blockedUntil: number }>();
 const loginBlockMs = 15 * 60 * 1000;
+const maxImageBytes = 5 * 1024 * 1024;
+const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -238,14 +240,22 @@ async function dispatch(method: string, request: NextRequest, segments: string[]
       const form = await request.formData();
       const file = form.get("image");
       if (!file || typeof file === "string") return json({ error: "Imagem não enviada" }, 400);
-      const uploadDir = path.resolve(process.cwd(), "uploads");
+      if (!allowedImageTypes.has(file.type)) return json({ error: "Tipo de imagem inválido" }, 415);
+      if (file.size > maxImageBytes) return json({ error: "Imagem excede o limite de 5 MB" }, 413);
+      const uploadDir = path.resolve(process.cwd(), "public", "uploads");
       fs.mkdirSync(uploadDir, { recursive: true });
       const originalName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const originalPath = path.join(uploadDir, `${Date.now()}-${originalName}`);
-      const webpPath = path.join(uploadDir, `${path.parse(originalPath).name}.webp`);
-      fs.writeFileSync(originalPath, Buffer.from(await file.arrayBuffer()));
-      await sharp(originalPath).rotate().resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toFile(webpPath);
-      fs.unlinkSync(originalPath);
+      const baseName = path.parse(originalName).name.replace(/[^a-zA-Z0-9_-]/g, "") || "image";
+      const webpPath = path.join(uploadDir, `${Date.now()}-${baseName}.webp`);
+      try {
+        await sharp(Buffer.from(await file.arrayBuffer()))
+          .rotate()
+          .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 82 })
+          .toFile(webpPath);
+      } catch {
+        return json({ error: "Imagem inválida" }, 400);
+      }
       const relativePath = `/uploads/${path.basename(webpPath)}`;
       return json(addProductImage(Number(imageUploadMatch[1]), { path: relativePath, fileName: path.basename(webpPath) }), 201);
     }
@@ -255,8 +265,11 @@ async function dispatch(method: string, request: NextRequest, segments: string[]
       if (auth.response) return auth.response;
       const image = deleteProductImage(Number(imageDeleteMatch[1]));
       if (image.path.startsWith("/uploads/")) {
-        const filePath = path.resolve(process.cwd(), `.${image.path}`);
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        const uploadDir = path.resolve(process.cwd(), "public", "uploads");
+        const filePath = path.resolve(process.cwd(), "public", image.path.replace(/^\/+/, ""));
+        if (filePath.startsWith(`${uploadDir}${path.sep}`) && fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
       }
       return json(image);
     }
