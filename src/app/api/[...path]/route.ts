@@ -283,7 +283,10 @@ async function dispatch(method: string, request: NextRequest, segments: string[]
     if (method === "PUT" && route === "api/admin/settings") {
       const auth = requireUser(request);
       if (auth.response) return auth.response;
-      const schema = z.object({ whatsappNumber: z.string().min(8), defaultMenuView: z.enum(["list", "cards"]).optional() });
+      const schema = z.object({
+        whatsappNumber: z.string().trim().max(30).refine((value) => value === "" || (value.replace(/\D/g, "").length >= 8 && /^\+?[0-9\s().-]+$/.test(value)), "Informe um número de WhatsApp válido"),
+        defaultMenuView: z.enum(["list", "cards"]).optional(),
+      });
       return json(updateSettings(schema.parse(await request.json())));
     }
 

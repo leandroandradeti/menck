@@ -22,7 +22,7 @@ before(async () => {
     ADMIN_INITIAL_USERNAME: "admin",
     ADMIN_INITIAL_PASSWORD: "admin",
     SESSION_SECRET: "integration-test-session-secret-32-characters",
-    STORE_NAME: "Sua loja",
+    STORE_NAME: "Loja",
     STORE_LOCALE: "pt-BR",
     STORE_CURRENCY: "BRL",
     STORE_TIME_ZONE: "UTC",
@@ -61,7 +61,7 @@ function sessionCookie(response: NextResponse) {
   return response.cookies.get("store_session")?.value;
 }
 
-test("generic store profile and empty catalog are loaded from configuration", async () => {
+test("store profile and empty catalog are loaded from configuration", async () => {
   const response = await call("GET", "api/catalog");
   assert.equal(response.status, 200);
   const data = await response.json() as {
@@ -75,11 +75,11 @@ test("generic store profile and empty catalog are loaded from configuration", as
   assert.equal(data.defaultMenuView, "cards");
   assert.deepEqual(
     { name: data.storeProfile.name, locale: data.storeProfile.locale, currency: data.storeProfile.currency, timeZone: data.storeProfile.timeZone },
-    { name: "Sua loja", locale: "pt-BR", currency: "BRL", timeZone: "UTC" },
+    { name: "Loja", locale: "pt-BR", currency: "BRL", timeZone: "UTC" },
   );
 });
 
-test("store environment values override the generic profile", async () => {
+test("store environment values override the configured profile", async () => {
   const keys = [
     "STORE_NAME",
     "STORE_LOCALE",
@@ -90,7 +90,7 @@ test("store environment values override the generic profile", async () => {
   ];
   const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   Object.assign(process.env, {
-    STORE_NAME: "Example Store",
+    STORE_NAME: "Loja Aurora",
     STORE_LOCALE: "en-US",
     STORE_CURRENCY: "USD",
     STORE_TIME_ZONE: "America/New_York",
@@ -114,7 +114,7 @@ test("store environment values override the generic profile", async () => {
         primaryColor: data.storeProfile.primaryColor,
       },
       {
-        name: "Example Store",
+        name: "Loja Aurora",
         locale: "en-US",
         currency: "USD",
         timeZone: "America/New_York",
@@ -181,8 +181,8 @@ test("orders are idempotent and status/report rules work", async () => {
   fs.writeFileSync(path.join(tempRoot, "src", "data", "catalog.json"), JSON.stringify({
     categories: [{
       id: 1,
-      slug: "sample-products",
-      name: "Sample products",
+      slug: "produtos",
+      name: "Produtos",
       description: "",
       imagePath: "",
       sortOrder: 0,
@@ -193,8 +193,8 @@ test("orders are idempotent and status/report rules work", async () => {
     }],
     products: [{
       id: 1,
-      externalId: "sample-1",
-      name: "Sample item",
+      externalId: "produto-1",
+      name: "Produto",
       description: "",
       price: 10,
       priceCents: 1000,
@@ -262,7 +262,26 @@ test("read-only persistence rejects writes with an explicit error", async () => 
   }
 });
 
-test("public checkout sends order details to WhatsApp without creating a persisted order", async () => {
+test("administrative WhatsApp settings are normalized and can be cleared", async () => {
+  const login = await call("POST", "api/auth/login", { username: "admin", password: "admin" });
+  const cookie = sessionCookie(login);
+  assert.ok(cookie);
+
+  const formatted = await call("PUT", "api/admin/settings", {
+    whatsappNumber: "+55 (11) 99999-9999",
+    defaultMenuView: "list",
+  }, cookie);
+  assert.equal(formatted.status, 200);
+  assert.equal((await formatted.json()).whatsappNumber, "5511999999999");
+
+  const cleared = await call("PUT", "api/admin/settings", {
+    whatsappNumber: "",
+  }, cookie);
+  assert.equal(cleared.status, 200);
+  assert.equal((await cleared.json()).whatsappNumber, "");
+});
+
+test("public checkout registers the order and sends its details to WhatsApp", async () => {
   const elements = new Map<string, {
     dataset: Record<string, string>;
     classList: { add: (...tokens: string[]) => void; remove: (...tokens: string[]) => void; toggle: (...tokens: string[]) => void };
@@ -325,10 +344,20 @@ test("public checkout sends order details to WhatsApp without creating a persist
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
   };
-  const fetchMock = async (url: string) => {
+  let orderPayload: string | undefined;
+  const fetchCatalog = async (url: string, options?: { body?: string }) => {
     fetchPaths.push(url);
+    if (url === "/api/orders") {
+      orderPayload = options?.body;
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ id: 1, orderCode: "ORD-TEST", totalCents: 1290 }),
+      };
+    }
     return {
       ok: true,
+      status: 200,
       json: async () => ({
         categories: [],
         products: [],
@@ -346,13 +375,17 @@ test("public checkout sends order details to WhatsApp without creating a persist
     document,
     window,
     localStorage,
-    fetch: fetchMock,
+    fetch: fetchCatalog,
     location: { assign: (url: string) => { redirectUrl = url; } },
   });
   await new Promise<void>(resolve => setImmediate(resolve));
   await querySelector("#checkout").onclick?.();
 
-  assert.deepEqual(fetchPaths, ["/api/catalog"]);
+  assert.deepEqual(fetchPaths, ["/api/catalog", "/api/orders"]);
+  const payload = JSON.parse(orderPayload ?? "{}");
+  assert.equal(payload.customerName, "Cliente de Teste");
+  assert.equal(payload.customerPhone, "11999999999");
+  assert.equal(payload.items[0].quantity, 1);
   assert.equal(new URL(redirectUrl).host, "wa.me");
   const message = new URL(redirectUrl).searchParams.get("text") ?? "";
   assert.match(message, /1x Coxinha \(un\)/);
@@ -360,4 +393,6 @@ test("public checkout sends order details to WhatsApp without creating a persist
   assert.match(message, /Telefone: 11999999999/);
   assert.match(message, /Observações: Sem cebola/);
   assert.match(message, /Total:\s*R\$\s*6,00/);
+  assert.match(message, /ORD-TEST/);
+  assert.equal(storage.get("storefront_cart"), "[]");
 });

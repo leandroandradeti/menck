@@ -32,7 +32,7 @@
   }
 
   window.applyStoreProfile = (profile) => {
-    const name = profile.name || "Sua loja";
+    const name = profile.name || "Loja";
     const tagline = profile.tagline || "Catálogo e atendimento";
     const store = {
       ...profile,

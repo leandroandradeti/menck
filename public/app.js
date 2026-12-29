@@ -70,7 +70,7 @@ function renderProducts(){
   grid.innerHTML=items.length?groups.map(group=>`<section class="product-category" aria-labelledby="category-title-${escapeHtml(group.category?.id)}">
     <h3 id="category-title-${escapeHtml(group.category?.id)}">${escapeHtml(group.category?.name||"Catálogo")}</h3>
     <div class="product-list ${state.view==="list"?"menu-list":"card-grid"}">${group.products.map(renderProduct).join("")}</div>
-  </section>`).join(""):`<p class="no-products">${state.products.length?"Não encontramos produtos com esse filtro. Tente outra busca ou categoria.":"O catálogo ainda não tem produtos. Consulte o painel administrativo para cadastrar itens."}</p>`;
+  </section>`).join(""):`<p class="no-products">${state.products.length?"Não encontramos produtos para os filtros selecionados. Ajuste a busca ou escolha outra categoria.":"Nenhum produto está disponível no catálogo no momento."}</p>`;
 }
 document.querySelector("#menuViewToggle").addEventListener("click",e=>{
   const button=e.target.closest("[data-menu-view]");if(!button||button.dataset.menuView===state.view)return;
@@ -196,20 +196,50 @@ function waitForCheckoutAnimation(){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return Promise.resolve();
   return new Promise(resolve=>window.setTimeout(resolve,650));
 }
+function createCheckoutToken(){
+  if(window.crypto?.randomUUID)return window.crypto.randomUUID();
+  const bytes=new Uint8Array(16);
+  if(window.crypto?.getRandomValues)window.crypto.getRandomValues(bytes);
+  else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
 document.querySelector("#checkout").onclick=async()=>{
   const name=document.querySelector("#customerName"),phone=document.querySelector("#customerPhone"),error=document.querySelector("#checkoutError");
   error.textContent="";
   if(!name.reportValidity()||!phone.reportValidity())return;
   const note=document.querySelector("#orderNote").value;
   const total=state.cart.reduce((sum,item)=>sum+item.price*item.quantity,0);
-  const lines=[`Olá! Gostaria de fazer este pedido:`,...state.cart.map(item=>`• ${item.quantity}x ${item.name}${item.option?" ("+item.option+")":""} — ${format(item.price*item.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(note?[`Observações: ${note}`]:[]),"",`Total: ${format(total)}`];
-  const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
-  if(!whatsappNumber){error.textContent="Configure o contato da loja antes de receber pedidos.";return}
-  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+  const checkoutToken=createCheckoutToken();
+  let registeredOrder=null;
+  const payload={
+    checkoutToken,
+    customerName:name.value.trim(),
+    customerPhone:phone.value.trim(),
+    note:note.trim()||undefined,
+    items:state.cart.map(item=>({productId:item.productId,optionId:item.optionId,quantity:item.quantity}))
+  };
   setCheckoutState("processing");
+  try{
+    const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Não foi possível registrar o pedido.");
+    registeredOrder=result;
+  }catch(checkoutError){
+    setCheckoutState("idle");
+    error.textContent=checkoutError instanceof Error?checkoutError.message:"Não foi possível registrar o pedido.";
+    return;
+  }
+  const lines=[`Olá! Gostaria de fazer este pedido:${registeredOrder?.orderCode?" "+registeredOrder.orderCode:""}`,...state.cart.map(item=>`• ${item.quantity}x ${item.name}${item.option?" ("+item.option+")":""} — ${format(item.price*item.quantity)}`),`Nome: ${name.value}`,`Telefone: ${phone.value}`,...(note?[`Observações: ${note}`]:[]),"",`Total: ${format(total)}`];
+  const whatsappNumber=state.whatsappNumber.replace(/\D/g,"");
+  if(!whatsappNumber){setCheckoutState("idle");error.textContent="O pedido foi registrado, mas o WhatsApp da loja ainda não está configurado.";return}
+  const whatsappUrl=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
   await waitForCheckoutAnimation(180);
   setCheckoutState("success");
   await waitForCheckoutAnimation(450);
+  state.cart=[];
+  saveCart();
   location.assign(whatsappUrl);
 };
 loadCatalog().catch(()=>{

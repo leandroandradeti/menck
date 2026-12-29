@@ -14,6 +14,10 @@ function configuredText(key: string, fallback: string): string {
   return process.env[key]?.trim() || fallback;
 }
 
+function normalizePhoneNumber(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 function configuredColor(key: string, fallback: string): string {
   const value = process.env[key]?.trim() || fallback;
   return /^#[\da-f]{6}$/i.test(value) ? value : fallback;
@@ -82,7 +86,7 @@ export function getStoreProfile(): StoreProfile {
 
 export function getSettings(): Setting[] {
   const settings = readSettings();
-  const configuredNumber = process.env.STORE_WHATSAPP_NUMBER?.trim();
+  const configuredNumber = normalizePhoneNumber(process.env.STORE_WHATSAPP_NUMBER?.trim() || "");
   if (!configuredNumber) return settings;
   return settings.map((setting) =>
     setting.key === "whatsappNumber" && !setting.value
@@ -93,8 +97,8 @@ export function getSettings(): Setting[] {
 
 export function getPublicSettings() {
   const settings = readSettings();
-  const whatsappNumber = settings.find((setting) => setting.key === "whatsappNumber")?.value
-    || process.env.STORE_WHATSAPP_NUMBER?.trim()
+  const whatsappNumber = normalizePhoneNumber(settings.find((setting) => setting.key === "whatsappNumber")?.value || "")
+    || normalizePhoneNumber(process.env.STORE_WHATSAPP_NUMBER?.trim() || "")
     || "";
   const defaultMenuView = settings.find((setting) => setting.key === "defaultMenuView")?.value === "list" ? "list" : "cards";
   return { whatsappNumber, defaultMenuView: defaultMenuView as MenuView, storeProfile: getStoreProfile() };
@@ -103,8 +107,9 @@ export function getPublicSettings() {
 export function updateSettings(input: { whatsappNumber: string; defaultMenuView?: MenuView }) {
   const settings = readSettings();
   const now = new Date().toISOString();
+  const whatsappNumber = normalizePhoneNumber(input.whatsappNumber);
   const updates: Setting[] = [
-    { key: "whatsappNumber", value: input.whatsappNumber, updatedAt: now },
+    { key: "whatsappNumber", value: whatsappNumber, updatedAt: now },
     ...(input.defaultMenuView ? [{ key: "defaultMenuView" as const, value: input.defaultMenuView, updatedAt: now }] : []),
   ];
   const next = settings.filter((setting) => !updates.some((update) => update.key === setting.key));

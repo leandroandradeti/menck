@@ -1,7 +1,7 @@
 {
   "name": "storefront-platform",
   "version": "1.0.0",
-  "description": "",
+  "description": "Plataforma profissional de catálogo, pedidos e gestão administrativa para lojas.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/workflows.test.ts"
   },
-  "keywords": [],
+  "keywords": ["storefront", "catalog", "orders", "commerce", "administration"],
   "type": "module",
   "dependencies": {
     "bcrypt": "^6.0.0",

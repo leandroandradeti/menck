@@ -47,11 +47,11 @@ flowchart TD
 
 The application separates browser interfaces, API handling, business services, data access, configuration, and static assets so that store-specific branding and catalog data can be customized without duplicating application logic.
 
-## Preview
+## Interface
 
-![Storefront preview with sample catalog products](docs/images/storefront-preview.png)
+![Interface da loja com catálogo de produtos](docs/images/storefront-interface.png)
 
-The screenshot uses temporary example products; the default catalog remains empty.
+A imagem de interface ilustra a apresentação do catálogo. O catálogo padrão é iniciado vazio até que produtos sejam cadastrados pela equipe responsável.
 
 ## Project Structure
 
@@ -114,7 +114,7 @@ npm start
 
 ## Data and Persistence
 
-The public checkout builds a message in the browser and opens a WhatsApp conversation; it does not create a server-side order record. The cart and theme preferences are stored in the browser.
+The public checkout registers the order through the API and then builds a message in the browser to open a WhatsApp conversation. The cart and theme preferences are stored in the browser. If WhatsApp is not configured, the order remains registered but checkout reports that the store contact is incomplete.
 
 Catalog, settings, and order records managed through the API use JSON files in `src/data`. Local writes use temporary files and atomic renames. Set `JSON_PERSISTENCE_READ_ONLY=true` when the filesystem must not be written; write operations then return an explicit error.
 
@@ -141,4 +141,4 @@ npm test
 
 ## Known Limitation
 
-The WhatsApp checkout sends a message but does not save a corresponding order in the administrative dashboard. JSON-file persistence is not a shared production database, so administrative changes require permanent external storage in environments with ephemeral filesystems.
+JSON-file persistence is not a shared production database, so administrative changes and orders require permanent external storage in environments with ephemeral filesystems.

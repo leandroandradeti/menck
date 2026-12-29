@@ -17,7 +17,7 @@
     <div class="login-card">
       <a class="admin-brand" href="/" aria-label="Voltar à loja">
         <span class="brand-mark" data-store-mark>S</span>
-        <span><strong data-store-name>Sua loja</strong><small data-store-tagline>Catálogo e atendimento</small></span>
+        <span><strong data-store-name>Loja</strong><small data-store-tagline>Catálogo e atendimento</small></span>
       </a>
       <div class="login-theme-control">
         <select class="theme-select" data-theme-select aria-label="Tema visual">
@@ -28,7 +28,7 @@
       </div>
       <div class="login-heading">
         <span class="eyebrow">ACESSO RESTRITO</span>
-        <h1>Acesse a sua loja</h1>
+        <h1>Acesse o painel da loja</h1>
         <p>Entre para gerenciar produtos, pedidos e configurações.</p>
       </div>
       <form id="loginForm">
@@ -45,8 +45,8 @@
       <span class="aside-orbit orbit-one"></span><span class="aside-orbit orbit-two"></span>
       <span class="aside-spark spark-one">✦</span><span class="aside-spark spark-two">✦</span>
       <div class="login-aside-copy">
-        <span class="eyebrow"><span data-store-name>Sua loja</span> · GESTÃO</span>
-        <h2>Sua loja,<br>em boas mãos.</h2>
+        <span class="eyebrow"><span data-store-name>Loja</span> · GESTÃO</span>
+        <h2>Operação organizada,<br>decisões com clareza.</h2>
         <p>Pedidos, cardápio e resultados organizados em um só lugar.</p>
         <span class="aside-food">✳</span>
       </div>
@@ -54,11 +54,12 @@
   </section>
 
   <section id="adminView" class="admin-shell">
+    <div id="adminNotice" class="admin-notice" role="status" aria-live="polite" hidden></div>
     <div id="sidebarOverlay" class="sidebar-overlay"></div>
     <aside id="adminSidebar" class="admin-sidebar">
       <a class="sidebar-brand" href="/admin/dashboard">
         <span class="brand-mark" data-store-mark>S</span>
-        <span><strong data-store-name>Sua loja</strong><small>PAINEL ADMINISTRATIVO</small></span>
+        <span><strong data-store-name>Loja</strong><small>PAINEL ADMINISTRATIVO</small></span>
       </a>
 
       <nav class="side-nav" aria-label="Navegação administrativa">
@@ -129,7 +130,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <div class="topbar-heading">
-            <span class="eyebrow"><span data-store-name>Sua loja</span> · ADMINISTRAÇÃO</span>
+            <span class="eyebrow"><span data-store-name>Loja</span> · ADMINISTRAÇÃO</span>
             <h1 id="adminTitle">Dashboard</h1>
           </div>
         </div>
@@ -162,6 +163,7 @@
         <label for="productDescription">Descrição</label><textarea id="productDescription" placeholder="Descrição"></textarea>
         <label for="productPrice">Preço</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="Preço" required>
         <label for="productCategory">Categoria</label><select id="productCategory"></select>
+        <label class="checkbox-label"><input id="productActive" type="checkbox" checked> Produto disponível no catálogo</label>
         <label for="productImage">Imagem</label><input id="productImage" type="file" accept="image/*">
         <div class="form-actions"><button type="button" id="cancelProductModal" class="button button-quiet">Cancelar</button><button class="button button-primary save" type="submit">Salvar produto</button></div>
       </form>
